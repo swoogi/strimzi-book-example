@@ -1,0 +1,7 @@
+{
+  "records": [
+    {"key": "order-1001", "value": {"id": 1001, "status": "CREATED"}},
+    {"key": "order-1002", "value": {"id": 1002, "status": "CREATED"}},
+    {"key": "order-1003", "value": {"id": 1003, "status": "CREATED"}}
+  ]
+}

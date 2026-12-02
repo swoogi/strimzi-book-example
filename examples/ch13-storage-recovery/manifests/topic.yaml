@@ -1,0 +1,15 @@
+# tag::ch13-source-topic[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+    cleanup.policy: delete
+    retention.ms: 86400000
+# end::ch13-source-topic[]

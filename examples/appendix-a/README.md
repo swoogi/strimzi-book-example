@@ -1,0 +1,106 @@
+# 부록 A 실습 환경 준비
+
+Docker 엔진과 kind·kubectl을 준비하는 예제다. 먼저 사용할 터미널에서 `docker info`로
+기존 엔진을 확인한다. 로컬 Linux 서버에 연결되면 Docker 설치는 건너뛴다. 연결 오류가
+나면 재설치보다 실행 상태·컨텍스트·권한을 먼저 확인한다. 운영체제별 명령은 이 디렉터리의 명령 참조 파일에서 확인한다.
+
+아래 스크립트는 예제 저장소 루트에서 실행한다. Windows에서는 PowerShell로 WSL2의
+Ubuntu를 연 뒤 Ubuntu 내부에서 Bash 명령을 실행한다. 이 준비 과정에서는 Kubernetes나
+Kafka를 생성하지 않는다. 준비를 마치면 [1장 예제](../ch01-first-cluster/README.md)로 이동한다.
+
+## kind·kubectl
+
+kind `v0.33.0`과 kubectl 클라이언트 `v1.36.4`를 이미 실행할 수 있다면 설치를 생략한다.
+설치에는 Bash, curl, install, mktemp와 sha256sum 또는 shasum이 필요하다. Ubuntu에서
+curl이나 CA 인증서가 없다면 `sudo apt-get update` 후
+`sudo apt-get install -y ca-certificates curl`로 준비한다.
+
+<!-- snippet:start appa-input-06 -->
+```bash
+bash examples/appendix-a/install-cli.sh
+source "$HOME/.local/share/strimzi-book/env.sh"
+```
+<!-- snippet:end appa-input-06 -->
+
+- macOS·Linux의 ARM64·AMD64를 판별한다. Windows에서는 WSL2 안에서 실행한다.
+- kind 0.33.0과 kubectl 1.36.4를 공식 배포처에서 다운로드한다.
+- 공식 배포 파일에 함께 제공되는 SHA-256 값으로 검사한다. 다운로드나 체크섬 검사에
+  실패하면 설치 단계 전에 중단하고 임시 파일을 정리한다.
+- 설치 위치는 `~/.local/share/strimzi-book/bin`이다. 이 디렉터리의 같은 이름 파일은
+  교체하고, 다른 위치에 설치한 도구는 변경하지 않는다. 관리자 권한은 사용하지 않는다.
+- `env.sh`를 읽으면 현재 터미널에서 설치한 도구를 우선 사용한다. 셸 시작 파일은
+  자동으로 수정하지 않는다. 새 터미널에서는 `source` 명령을 다시 실행한다.
+- 별도 설치 위치가 필요하면 `--prefix /절대/경로`를 사용한다. 해당 경로의 `bin`과
+  `env.sh`에 설치하며, 출력에 표시된 `source` 명령으로 경로를 적용한다.
+
+새 터미널에서 경로를 자동 적용하려면 다음 한 줄을 셸 시작 파일에 한 번 넣는다.
+zsh는 `~/.zshrc`, Bash는 `~/.bashrc`에 넣는다. macOS의 Bash 로그인 셸은
+`~/.bash_profile`을 사용한다. 이미 설정했다면 중복해서 추가하지 않는다.
+
+```bash
+source "$HOME/.local/share/strimzi-book/env.sh"
+```
+
+설치 후에도 이전 도구가 실행되면 `command -v kind kubectl`으로 경로를 확인한다.
+같은 이름의 셸 별칭이나 함수가 있으면 그 설정도 확인한다.
+
+## 장별 추가 도구
+
+7~9·11~13장의 `jq`, 9·14·16·18장의 `openssl`, 4·6장의 Python 3.8~3.14·`venv`·`pip`,
+15장의 `curl`은
+장별 준비 명령 전에 확인한다. 빠진 도구는 아래 표에서 해당 장에 필요한 것만 설치한다.
+8장의 송수신 검증에는 `shasum`이, 9장의 준비·검증에는 `base64`·`shasum`·`mktemp`가 필요하다.
+10장의 이동 관찰에는 Python 3.8~3.14의 표준 라이브러리만 사용한다.
+
+| 도구 | macOS (Homebrew) | Ubuntu·WSL2 Ubuntu |
+|---|---|---|
+| jq | `brew install jq` | `sudo apt-get install jq` |
+| OpenSSL | `brew install openssl@3` | `sudo apt-get install openssl` |
+| Python | `brew install python@3.14` | `sudo apt-get install python3` (4·6장은 `python3-venv`도 필요) |
+| curl | `brew install curl` | `sudo apt-get install curl ca-certificates` |
+| shasum | `command -v shasum`으로 확인 | `sudo apt-get install libdigest-sha-perl` |
+
+Ubuntu에서 패키지 목록을 갱신하려면 `sudo apt-get update`를 사용한다.
+
+- [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)
+- [kubectl 설치](https://kubernetes.io/docs/tasks/tools/)
+
+## Ubuntu 24.04의 Docker Engine
+
+<!-- snippet:start appa-input-04 -->
+```bash
+bash examples/appendix-a/install-docker-ubuntu.sh
+```
+<!-- snippet:end appa-input-04 -->
+
+일반 사용자로 실행한다. Ubuntu 24.04와 systemd를 확인한 뒤 sudo로 패키지 설치,
+서비스 시작, 현재 사용자의 docker 그룹 추가를 수행한다. Docker 그룹은 엔진 관리
+권한을 부여한다. 설치 시점의 안정 버전을 사용한다.
+
+Docker 명령이나 기존 컨테이너 런타임 패키지가 있으면 설치하지 않는다. 이미 Docker가
+있지만 연결에 실패한다면 재설치 대신 서비스·컨텍스트·사용자 권한을 확인한다.
+설치 도중 실패하면 일부 패키지나 설정이 남을 수 있으므로 오류를 먼저 확인한다.
+
+로그아웃 후 새 로그인 세션에서 `docker info`를 실행한다. 현재 터미널에서는
+`newgrp docker`로 그룹을 적용한 새 셸을 열 수도 있다. WSL2에서도 같은 방법을 사용한다.
+이 스크립트는 실습용 신규 설치에만 사용한다.
+
+실행 전 `cat /etc/os-release`로 Ubuntu 24.04를, `ps -p 1 -o comm=`으로 systemd를
+확인한다. WSL2에서 systemd가 아니면 부록 A의 설정·대상 배포판 재시작 절차를 따른다.
+기존 `/etc/wsl.conf`를 보존하면서 필요한 항목만 편집한다. 스크립트가 이 파일을 바꾸거나
+WSL 배포판을 재시작하지는 않는다. 설치 후 로컬 서비스는 `systemctl status docker --no-pager`,
+현재 그룹은 `id -nG`로 확인한다.
+
+- [Docker Ubuntu 설치 안내](https://docs.docker.com/engine/install/ubuntu/)
+- 실제 실행하는 공식 스크립트: [get.docker.com](https://get.docker.com/)
+- [WSL systemd 안내](https://learn.microsoft.com/ko-kr/windows/wsl/systemd)
+
+macOS에서는 [Homebrew·Colima 명령](commands-macos.sh)을 사용한다. macOS ARM64에서 공통 CLI를
+격리 경로에 설치하고 기존 Colima 엔진 연결을 확인했다. 이 결과는 Homebrew·Colima의
+신규 설치 검증을 뜻하지 않는다. Ubuntu Docker 설치와 WSL2 실행도 수행하지 않았다.
+
+## 명령 참조 파일
+
+이 디렉터리의 `commands`로 시작하는 셸·PowerShell 파일에는 본문 명령을 구간별로
+모아 두었다. 파일 전체를 실행하는 용도가 아니므로 직접 실행하면 안내와 함께 중단한다.
+실습은 본문의 명령을 순서대로 입력하고, 부록은 해당 운영체제의 절차만 따른다.

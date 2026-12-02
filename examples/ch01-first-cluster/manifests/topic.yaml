@@ -1,0 +1,13 @@
+# tag::ch01-first-source-04[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders
+  labels:
+    strimzi.io/cluster: first-kafka
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    retention.ms: 3600000
+# end::ch01-first-source-04[]

@@ -1,0 +1,55 @@
+# tag::ch10cap-source-cc-header[]
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: commerce-kafka
+spec:
+# end::ch10cap-source-cc-header[]
+  kafka:
+    version: 4.3.1
+    metadataVersion: 4.3-IV0
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    config:
+      offsets.topic.replication.factor: 2
+      transaction.state.log.replication.factor: 2
+      transaction.state.log.min.isr: 2
+      default.replication.factor: 2
+      min.insync.replicas: 2
+    metricsConfig:
+      type: jmxPrometheusExporter
+      valueFrom:
+        configMapKeyRef:
+          name: kafka-metrics
+          key: metrics.yml
+  entityOperator:
+    topicOperator: {}
+# tag::ch10cap-source-cc-root[]
+  cruiseControl:
+# end::ch10cap-source-cc-root[]
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+    jvmOptions:
+      -Xms: 256m
+      -Xmx: 512m
+# tag::ch10cap-source-cc-capacity[]
+    brokerCapacity:
+      cpu: "1"
+      inboundNetwork: 10000KiB/s
+      outboundNetwork: 10000KiB/s
+    config:
+      metric.sampling.interval.ms: 60000
+      partition.metrics.window.ms: 120000
+      broker.metrics.window.ms: 120000
+      num.partition.metrics.windows: 1
+      num.broker.metrics.windows: 1
+      min.samples.per.partition.metrics.window: 1
+      min.samples.per.broker.metrics.window: 1
+# end::ch10cap-source-cc-capacity[]

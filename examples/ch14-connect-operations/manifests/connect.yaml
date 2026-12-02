@@ -1,0 +1,73 @@
+# tag::ch14-connect-worker[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnect
+metadata:
+  name: orders-connect
+  annotations:
+    strimzi.io/use-connector-resources: "true"
+spec:
+  version: 4.3.1
+  replicas: 1
+  bootstrapServers: commerce-kafka-kafka-bootstrap:9093
+  groupId: orders-connect
+  configStorageTopic: orders-connect-configs
+  offsetStorageTopic: orders-connect-offsets
+  statusStorageTopic: orders-connect-status
+  tls:
+    trustedCertificates:
+      - secretName: commerce-kafka-cluster-ca-cert
+        certificate: ca.crt
+  authentication:
+    type: scram-sha-512
+    username: connect-worker
+    passwordSecret:
+      secretName: connect-worker
+      password: password
+  config:
+    config.storage.replication.factor: 1
+    offset.storage.replication.factor: 1
+    status.storage.replication.factor: 1
+    offset.flush.interval.ms: 1000
+    topic.creation.enable: false
+    key.converter: org.apache.kafka.connect.json.JsonConverter
+    value.converter: org.apache.kafka.connect.json.JsonConverter
+    key.converter.schemas.enable: false
+    value.converter.schemas.enable: false
+    config.providers: env
+    config.providers.env.class: >-
+      org.apache.kafka.common.config.provider.EnvVarConfigProvider
+# end::ch14-connect-worker[]
+# tag::ch14-connect-build[]
+  build:
+    output:
+      type: docker
+      image: strimzi-ch14-registry:5000/orders-connect:dbz-3.3.1
+      additionalPushOptions: ["--tls-verify=false"]
+    plugins:
+      - name: debezium-postgres
+        artifacts:
+          - type: tgz
+            url: "https://repo.maven.apache.org/maven2/io/debezium/\
+              debezium-connector-postgres/3.3.1.Final/\
+              debezium-connector-postgres-3.3.1.Final-plugin.tar.gz"
+            sha512sum: "dfd89312151c44911be58ec0cf39937587d9364171fabfd1d\
+              248aa160f2fdc966317186dacbd8874ffc3a1d024992c760cce04ac5273eb11b\
+              84b8f15d16b4c15"
+  template:
+    connectContainer:
+      env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: orders-db-auth
+              key: replication-password
+# end::ch14-connect-build[]
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 1536Mi
+  jvmOptions:
+    -Xms: 256m
+    -Xmx: 512m

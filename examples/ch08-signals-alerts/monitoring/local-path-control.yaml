@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: local-path-control
+  namespace: monitoring
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: local-path-control
+  namespace: monitoring
+  labels:
+    app: local-path-control
+spec:
+  restartPolicy: Never
+  containers:
+    - name: control
+      image: busybox:1.37.0
+      command:
+        - sh
+        - -c
+        - dd if=/dev/zero of=/data/control.bin bs=1M count=1 conv=fsync && sleep infinity
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: local-path-control

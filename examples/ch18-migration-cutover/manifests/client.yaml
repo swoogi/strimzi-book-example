@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kafka-client
+spec:
+  restartPolicy: Never
+  containers:
+    - name: cli
+      image: quay.io/strimzi/kafka:1.3.1-kafka-4.3.1
+      command:
+        - /bin/bash
+        - -c
+        - |
+          set -Eeuo pipefail
+          mkdir -p /tmp/client
+          source_properties() {
+            local name=$1
+            printf '%s\n' \
+              'security.protocol=SSL' \
+              'ssl.truststore.type=PKCS12' \
+              'ssl.truststore.location=/opt/kafka/source-ca/client.truststore.p12' \
+              'ssl.truststore.password=changeit' \
+              'ssl.keystore.type=PKCS12' \
+              "ssl.keystore.location=/opt/kafka/$name/client.keystore.p12" \
+              'ssl.keystore.password=changeit' \
+              'ssl.key.password=changeit' \
+              > "/tmp/client/$name.properties"
+          }
+          source_properties source-admin
+          source_properties source-producer
+          source_properties source-shipping
+          source_properties source-denied
+          printf '%s\n' \
+            'security.protocol=SSL' \
+            'ssl.truststore.type=PKCS12' \
+            'ssl.truststore.location=/opt/kafka/source-ca/client.truststore.p12' \
+            'ssl.truststore.password=changeit' \
+            > /tmp/client/source-no-cert.properties
+          keytool -importcert -noprompt -alias target-ca \
+            -file /opt/kafka/target-ca/ca.crt \
+            -keystore /tmp/client/target.truststore.p12 \
+            -storetype PKCS12 -storepass changeit >/dev/null
+          target_properties() {
+            local name=$1 user=$2
+            local password
+            password=$(cat "/opt/kafka/$name/password")
+            printf '%s\n' \
+              'security.protocol=SASL_SSL' \
+              'sasl.mechanism=SCRAM-SHA-512' \
+              "sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username=\"$user\" password=\"$password\";" \
+              'ssl.truststore.type=PKCS12' \
+              'ssl.truststore.location=/tmp/client/target.truststore.p12' \
+              'ssl.truststore.password=changeit' \
+              > "/tmp/client/$name.properties"
+            unset password
+          }
+          target_properties target-shipping target-shipping
+          target_properties target-observer target-observer
+          target_properties target-writer target-writer
+          exec sleep infinity
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 768Mi
+      volumeMounts:
+        - {name: source-ca, mountPath: /opt/kafka/source-ca, readOnly: true}
+        - {name: source-admin, mountPath: /opt/kafka/source-admin, readOnly: true}
+        - {name: source-producer, mountPath: /opt/kafka/source-producer, readOnly: true}
+        - {name: source-shipping, mountPath: /opt/kafka/source-shipping, readOnly: true}
+        - {name: source-denied, mountPath: /opt/kafka/source-denied, readOnly: true}
+        - {name: target-ca, mountPath: /opt/kafka/target-ca, readOnly: true}
+        - {name: target-shipping, mountPath: /opt/kafka/target-shipping, readOnly: true}
+        - {name: target-observer, mountPath: /opt/kafka/target-observer, readOnly: true}
+        - {name: target-writer, mountPath: /opt/kafka/target-writer, readOnly: true}
+  volumes:
+    - {name: source-ca, secret: {secretName: source-ca}}
+    - {name: source-admin, secret: {secretName: source-admin}}
+    - {name: source-producer, secret: {secretName: source-producer}}
+    - {name: source-shipping, secret: {secretName: source-shipping}}
+    - {name: source-denied, secret: {secretName: source-denied}}
+    - {name: target-ca, secret: {secretName: target-kafka-cluster-ca-cert}}
+    - {name: target-shipping, secret: {secretName: target-shipping}}
+    - {name: target-observer, secret: {secretName: target-observer}}
+    - {name: target-writer, secret: {secretName: target-writer}}

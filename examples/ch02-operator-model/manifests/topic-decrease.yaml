@@ -1,0 +1,13 @@
+# tag::ch02m-source-05[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders
+  labels:
+    strimzi.io/cluster: model-kafka
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    retention.ms: 7200000
+# end::ch02m-source-05[]

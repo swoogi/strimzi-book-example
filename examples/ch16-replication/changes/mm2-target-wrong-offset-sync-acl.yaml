@@ -1,0 +1,25 @@
+# Deliberately wrong: Kafka 4.3.1 names this internal topic with the source alias, legacy.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: mm2-target
+  labels:
+    strimzi.io/cluster: target-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource: {type: group, name: orders-mirror, patternType: literal}
+        operations: [Read]
+      - resource: {type: group, name: shipping, patternType: literal}
+        operations: [Read, Describe]
+      - resource: {type: cluster}
+        operations: [Describe]
+      - resource: {type: topic, name: orders-mirror-, patternType: prefix}
+        operations: [Create, Describe, DescribeConfigs, Read, Write]
+      - resource: {type: topic, name: legacy., patternType: prefix}
+        operations: [Create, Describe, DescribeConfigs, Alter, AlterConfigs, Read, Write]
+      - resource: {type: topic, name: mm2-offset-syncs.new.internal, patternType: literal}
+        operations: [Create, Describe, DescribeConfigs, Read, Write]

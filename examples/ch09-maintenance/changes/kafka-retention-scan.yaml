@@ -1,0 +1,42 @@
+# tag::ch09m-source-retention[]
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: commerce-kafka
+spec:
+  kafka:
+    version: 4.3.1
+    metadataVersion: 4.3-IV0
+    listeners:
+      - name: scram
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: scram-sha-512
+      - name: mtls
+        port: 9094
+        type: internal
+        tls: true
+        authentication:
+          type: tls
+    authorization:
+      type: simple
+    config:
+      auto.create.topics.enable: false
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      log.retention.check.interval.ms: 240000
+# end::ch09m-source-retention[]
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}
+    template:
+      pod:
+        tolerations:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule

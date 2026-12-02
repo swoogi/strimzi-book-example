@@ -1,0 +1,30 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: controllers
+  labels:
+    strimzi.io/cluster: commerce-kafka
+  annotations:
+    strimzi.io/next-node-ids: "[2]"
+spec:
+  replicas: 1
+  roles:
+    - controller
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 1Gi
+        class: ch07-observable-local
+        deleteClaim: true
+        kraftMetadata: shared
+  resources:
+    requests:
+      cpu: 200m
+      memory: 384Mi
+    limits:
+      memory: 512Mi
+  jvmOptions:
+    -Xms: 256m
+    -Xmx: 256m

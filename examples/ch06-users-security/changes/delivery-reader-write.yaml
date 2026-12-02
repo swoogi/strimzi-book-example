@@ -1,0 +1,27 @@
+# tag::ch06s-source-04[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: delivery-reader
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: orders
+          patternType: literal
+        operations:
+          - Read
+          - Write
+      - resource:
+          type: group
+          name: delivery
+          patternType: literal
+        operations:
+          - Read
+# end::ch06s-source-04[]

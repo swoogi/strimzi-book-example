@@ -1,0 +1,3 @@
+{"eventId":"event-expired-001","orderId":"order-101","status":"CREATED"}
+{"eventId":"event-expired-002","orderId":"order-102","status":"CREATED"}
+{"eventId":"event-expired-003","orderId":"order-103","status":"CREATED"}

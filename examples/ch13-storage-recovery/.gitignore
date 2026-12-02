@@ -1,0 +1,3 @@
+.kubeconfig
+.state/*
+!.state/.gitkeep

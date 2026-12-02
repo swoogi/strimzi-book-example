@@ -1,0 +1,10 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnector
+metadata:
+  name: missing-plugin
+  labels:
+    strimzi.io/cluster: orders-connect
+spec:
+  class: io.example.MissingConnector
+  tasksMax: 1
+  config: {}

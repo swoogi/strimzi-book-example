@@ -1,0 +1,52 @@
+# tag::ch14-connect-user[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: connect-worker
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: group
+          name: orders-connect
+          patternType: literal
+        operations:
+          - Read
+      - resource:
+          type: topic
+          name: orders-connect-
+          patternType: prefix
+        operations:
+          - Read
+          - Write
+      - resource:
+          type: topic
+          name: commerce.public.orders
+          patternType: literal
+        operations:
+          - Write
+# end::ch14-connect-user[]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: orders-observer
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: commerce.public.orders
+          patternType: literal
+        operations:
+          - Read

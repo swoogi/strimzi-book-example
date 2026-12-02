@@ -1,0 +1,27 @@
+# tag::ch13-source-replacement[]
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch13-broker-3-replacement
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch13-recovery-local
+  claimRef:
+    namespace: kafka
+    name: data-0-commerce-kafka-brokers-3
+  local:
+    path: /var/local/strimzi-ch13-storage-recovery/volumes/broker-3-replacement
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch13-storage-recovery-control-plane
+# end::ch13-source-replacement[]

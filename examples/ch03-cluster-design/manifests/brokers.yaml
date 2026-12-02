@@ -1,0 +1,38 @@
+# tag::ch03d-broker-header[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: brokers
+  labels:
+    strimzi.io/cluster: commerce-kafka
+# end::ch03d-broker-header[]
+# tag::ch03d-broker-spec[]
+spec:
+# end::ch03d-broker-spec[]
+# tag::ch03d-broker-roles[]
+  replicas: 3
+  roles:
+    - broker
+# end::ch03d-broker-roles[]
+# tag::ch03d-broker-storage[]
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 5Gi
+        class: standard
+        deleteClaim: false
+        kraftMetadata: shared
+# end::ch03d-broker-storage[]
+# tag::ch03d-broker-resources[]
+  resources:
+    requests:
+      cpu: 300m
+      memory: 512Mi
+    limits:
+      memory: 768Mi
+  jvmOptions:
+    -Xms: 384m
+    -Xmx: 384m
+# end::ch03d-broker-resources[]

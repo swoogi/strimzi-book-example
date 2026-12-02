@@ -1,0 +1,6 @@
+order-1001:{"event_id":"event-001","order_id":"order-1001","amount":12000,"phase":"initial"}
+order-1004:{"event_id":"event-002","order_id":"order-1004","amount":24000,"phase":"initial"}
+order-1003:{"event_id":"event-003","order_id":"order-1003","amount":36000,"phase":"initial"}
+order-1006:{"event_id":"event-004","order_id":"order-1006","amount":48000,"phase":"initial"}
+order-1009:{"event_id":"event-005","order_id":"order-1009","amount":60000,"phase":"initial"}
+order-1015:{"event_id":"event-006","order_id":"order-1015","amount":72000,"phase":"initial"}

@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: source-kafka
+spec:
+  publishNotReadyAddresses: true
+  selector:
+    app: source-kafka
+  ports:
+    - name: ssl
+      port: 9093
+      targetPort: 9093
+    - name: controller
+      port: 9094
+      targetPort: 9094
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: source-kafka
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: source-kafka
+  template:
+    metadata:
+      labels:
+        app: source-kafka
+    spec:
+      containers:
+        - name: kafka
+          image: apache/kafka:4.3.1@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837
+          # tag::ch16-source-image-kraft[]
+          ports:
+            - name: ssl
+              containerPort: 9093
+            - name: controller
+              containerPort: 9094
+          env:
+            - name: CLUSTER_ID
+              value: 4L6g3nShT-eMCtK--CH16A
+            - name: KAFKA_NODE_ID
+              value: "1"
+            - name: KAFKA_PROCESS_ROLES
+              value: broker,controller
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: 1@source-kafka:9094
+            - name: KAFKA_LISTENERS
+              value: SSL://:9093,CONTROLLER://:9094
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: SSL://source-kafka:9093
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: SSL:SSL,CONTROLLER:SSL
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: SSL
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: CONTROLLER
+            - name: KAFKA_LOG_DIRS
+              value: /var/lib/kafka/data
+        # end::ch16-source-image-kraft[]
+            - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
+              value: "1"
+            - name: KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR
+              value: "1"
+            - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+              value: "false"
+            # tag::ch16-source-mtls-authorizer[]
+            - name: KAFKA_AUTHORIZER_CLASS_NAME
+              value: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+            - name: KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND
+              value: "false"
+            - name: KAFKA_SSL_PRINCIPAL_MAPPING_RULES
+              value: RULE:^CN=(.*?)(?:,.*)?$/$1/,DEFAULT
+            - name: KAFKA_SUPER_USERS
+              value: User:source-admin;User:source-kafka
+            - name: KAFKA_SSL_CLIENT_AUTH
+              value: required
+            - name: KAFKA_SSL_KEYSTORE_TYPE
+              value: PKCS12
+            - name: KAFKA_SSL_KEYSTORE_FILENAME
+              value: source.keystore.p12
+            - name: KAFKA_SSL_KEYSTORE_CREDENTIALS
+              value: keystore.password
+            - name: KAFKA_SSL_KEY_CREDENTIALS
+              value: key.password
+            - name: KAFKA_SSL_TRUSTSTORE_TYPE
+              value: PKCS12
+            - name: KAFKA_SSL_TRUSTSTORE_FILENAME
+              value: source.truststore.p12
+            - name: KAFKA_SSL_TRUSTSTORE_CREDENTIALS
+              value: truststore.password
+            # end::ch16-source-mtls-authorizer[]
+          readinessProbe:
+            tcpSocket:
+              port: ssl
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+            - name: security
+              mountPath: /etc/kafka/secrets
+              readOnly: true
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: security
+          secret:
+            secretName: source-kafka-server

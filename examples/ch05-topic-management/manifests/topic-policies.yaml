@@ -1,0 +1,32 @@
+# tag::ch05t-source-01[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 2
+  config:
+    cleanup.policy: delete
+    retention.ms: 8000
+    segment.ms: 2000
+    file.delete.delay.ms: 1000
+# end::ch05t-source-01[]
+---
+# tag::ch05t-source-02[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: order-latest
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 2
+  config:
+    cleanup.policy: compact
+    min.cleanable.dirty.ratio: 0.01
+    segment.ms: 2000
+# end::ch05t-source-02[]

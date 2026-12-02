@@ -1,0 +1,9 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaRebalance
+metadata:
+  name: remove-broker-3
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  mode: remove-brokers
+  brokers: [3]

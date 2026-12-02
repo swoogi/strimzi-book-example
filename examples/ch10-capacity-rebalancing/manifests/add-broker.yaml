@@ -1,0 +1,11 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaRebalance
+metadata:
+  name: add-broker-3
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  mode: add-brokers
+  brokers: [3]
+  concurrentPartitionMovementsPerBroker: 10
+  replicationThrottle: 32768

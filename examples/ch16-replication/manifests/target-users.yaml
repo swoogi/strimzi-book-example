@@ -1,0 +1,98 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: mm2-target
+  labels:
+    strimzi.io/cluster: target-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: group
+          name: orders-mirror
+          patternType: literal
+        operations: [Read]
+      - resource:
+          type: group
+          name: shipping
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: cluster
+        operations: [Describe]
+      # tag::ch16-target-mm2-topic-acls-a[]
+      - resource:
+          type: topic
+          name: orders-mirror-
+          patternType: prefix
+        operations: [Create, Describe, DescribeConfigs, Read, Write]
+      - resource:
+          type: topic
+          name: legacy.
+          patternType: prefix
+      # end::ch16-target-mm2-topic-acls-a[]
+        operations: [Create, Describe, DescribeConfigs, Alter, AlterConfigs, Read, Write]
+      # tag::ch16-target-mm2-topic-acls-b[]
+      - resource:
+          type: topic
+          name: mm2-offset-syncs.legacy.internal
+          patternType: literal
+        operations: [Create, Describe, DescribeConfigs, Read, Write]
+      # end::ch16-target-mm2-topic-acls-b[]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: target-shipping
+  labels:
+    strimzi.io/cluster: target-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: group
+          name: shipping
+          patternType: literal
+        operations: [Read]
+      - resource:
+          type: topic
+          name: legacy.orders
+          patternType: literal
+        operations: [Read]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: target-observer
+  labels:
+    strimzi.io/cluster: target-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: cluster
+        operations: [Describe]
+      - resource:
+          type: group
+          name: shipping
+          patternType: literal
+        operations: [Describe]
+      - resource:
+          type: topic
+          name: legacy.
+          patternType: prefix
+        operations: [Describe, DescribeConfigs, Read]
+      - resource:
+          type: topic
+          name: mm2-offset-syncs.legacy.internal
+          patternType: literal
+        operations: [Describe, Read]

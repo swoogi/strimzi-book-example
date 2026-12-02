@@ -1,0 +1,24 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: maintenance-observer
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: cluster
+        operations:
+          - Describe
+          - DescribeConfigs
+      - resource:
+          type: topic
+          name: orders
+          patternType: literal
+        operations:
+          - Describe
+          - DescribeConfigs

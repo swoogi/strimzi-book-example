@@ -1,0 +1,16 @@
+# tag::ch07m-source-metrics[]
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kafka-metrics
+data:
+  metrics.yml: |
+    lowercaseOutputName: true
+    rules:
+      - pattern: kafka.server<type=ReplicaManager, name=([^,]+)><>Value
+        name: kafka_server_replicamanager_$1
+        type: GAUGE
+      - pattern: kafka.server<type=BrokerTopicMetrics, name=([^,]+)><>Count
+        name: kafka_server_brokertopicmetrics_$1_total
+        type: COUNTER
+# end::ch07m-source-metrics[]

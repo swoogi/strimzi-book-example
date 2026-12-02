@@ -1,0 +1,14 @@
+# Strimzi 책 실습 예제
+
+Kubernetes에서 Strimzi로 Apache Kafka를 설치하고 운영하는 책의 1~18장 예제입니다.
+실습 기준은 Strimzi 1.3.1, Apache Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4입니다.
+
+```bash
+git clone https://github.com/swoogi/strimzi-book-example.git
+cd strimzi-book-example
+```
+
+[부록 A의 환경 준비](examples/appendix-a/README.md)에서 Docker 연결과 CLI 버전을 확인한 뒤
+[1장 첫 Kafka 클러스터](examples/ch01-first-cluster/README.md)를 시작하세요.
+특정 장을 실습하려면 [전체 장 목록](examples/README.md)에서 고르세요.
+각 장의 시작 명령은 위에서 이동한 저장소 루트를 기준으로 합니다.

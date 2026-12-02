@@ -1,0 +1,27 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: target-brokers
+  labels:
+    strimzi.io/cluster: target-kafka
+spec:
+  replicas: 1
+  roles: [broker]
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 5Gi
+        class: standard
+        deleteClaim: false
+        kraftMetadata: shared
+  resources:
+    requests:
+      cpu: 400m
+      memory: 768Mi
+    limits:
+      memory: 1536Mi
+  jvmOptions:
+    -Xms: 384m
+    -Xmx: 384m

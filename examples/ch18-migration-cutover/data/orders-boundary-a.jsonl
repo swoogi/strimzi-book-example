@@ -1,0 +1,3 @@
+order-1007:{"event_id":"event-007","order_id":"order-1007","amount":84000,"phase":"boundary-a"}
+order-1008:{"event_id":"event-008","order_id":"order-1008","amount":96000,"phase":"boundary-a"}
+order-1020:{"event_id":"event-009","order_id":"order-1020","amount":108000,"phase":"boundary-a"}

@@ -1,0 +1,14 @@
+# tag::ch05t-source-05[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 2
+  replicas: 2
+  config:
+    cleanup.policy: delete
+    retention.ms: 604800000
+# end::ch05t-source-05[]

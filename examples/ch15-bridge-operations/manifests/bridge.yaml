@@ -1,0 +1,36 @@
+# tag::ch15-bridge[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaBridge
+metadata:
+  name: orders-http
+spec:
+  replicas: 1
+  bootstrapServers: commerce-kafka-kafka-bootstrap:9093
+  tls:
+    trustedCertificates:
+      - secretName: commerce-kafka-cluster-ca-cert
+        certificate: ca.crt
+  authentication:
+    type: scram-sha-512
+    username: bridge-client
+    passwordSecret:
+      secretName: bridge-client
+      password: password
+  http:
+    port: 8080
+  producer:
+    config:
+      acks: all
+  consumer:
+    config:
+      auto.offset.reset: earliest
+# end::ch15-bridge[]
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  jvmOptions:
+    -Xms: 128m
+    -Xmx: 256m

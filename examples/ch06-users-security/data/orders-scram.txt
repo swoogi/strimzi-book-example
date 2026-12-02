@@ -1,0 +1,2 @@
+{"eventId":"event-secure-001","orderId":"order-201","status":"CREATED"}
+{"eventId":"event-secure-002","orderId":"order-202","status":"CREATED"}

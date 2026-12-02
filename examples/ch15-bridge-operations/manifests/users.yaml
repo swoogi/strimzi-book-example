@@ -1,0 +1,58 @@
+# tag::ch15-bridge-user[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: bridge-client
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: orders
+          patternType: literal
+        operations:
+          - Read
+          - Write
+      - resource:
+          type: group
+          name: delivery-http-group
+          patternType: literal
+        operations:
+          - Read
+# end::ch15-bridge-user[]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: kafka-observer
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: orders
+          patternType: literal
+        operations:
+          - Read
+      - resource:
+          type: topic
+          name: restricted-orders
+          patternType: literal
+        operations:
+          - Read
+      - resource:
+          type: group
+          name: delivery-http-group
+          patternType: literal
+        operations:
+          - Read

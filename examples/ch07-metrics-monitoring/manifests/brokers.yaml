@@ -1,0 +1,30 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: brokers
+  labels:
+    strimzi.io/cluster: commerce-kafka
+  annotations:
+    strimzi.io/next-node-ids: "[0-1]"
+spec:
+  replicas: 2
+  roles:
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 1Gi
+        class: ch07-observable-local
+        deleteClaim: true
+        kraftMetadata: shared
+  resources:
+    requests:
+      cpu: 300m
+      memory: 640Mi
+    limits:
+      memory: 1024Mi
+  jvmOptions:
+    -Xms: 384m
+    -Xmx: 384m

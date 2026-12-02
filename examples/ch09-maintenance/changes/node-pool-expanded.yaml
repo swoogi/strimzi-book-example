@@ -1,0 +1,42 @@
+# tag::ch09m-source-storage[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: maintenance
+  labels:
+    strimzi.io/cluster: commerce-kafka
+  annotations:
+    strimzi.io/next-node-ids: "[0-2]"
+spec:
+  replicas: 3
+  roles:
+    - broker
+    - controller
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        class: rawfile-localpv
+        size: 768Mi
+        kraftMetadata: shared
+        deleteClaim: true
+# end::ch09m-source-storage[]
+  jvmOptions:
+    -Xms: 384m
+    -Xmx: 384m
+  resources:
+    requests:
+      cpu: 250m
+      memory: 640Mi
+    limits:
+      memory: 896Mi
+  template:
+    pod:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  strimzi.io/name: commerce-kafka-kafka
+              topologyKey: kubernetes.io/hostname

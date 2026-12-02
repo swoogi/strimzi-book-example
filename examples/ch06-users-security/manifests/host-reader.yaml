@@ -1,0 +1,26 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: host-reader
+  labels:
+    strimzi.io/cluster: commerce-kafka
+# tag::ch06s-source-09[]
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: orders
+          patternType: literal
+        operations:
+          - Read
+      - resource:
+          type: group
+          name: host-delivery
+          patternType: literal
+        operations:
+          - Read
+# end::ch06s-source-09[]

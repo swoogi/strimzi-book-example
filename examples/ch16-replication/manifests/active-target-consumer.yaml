@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: active-target-consumer
+  labels:
+    app: active-target-consumer
+spec:
+  restartPolicy: Never
+  containers:
+    - name: consumer
+      image: quay.io/strimzi/kafka:1.3.1-kafka-4.3.1
+      command:
+        - /bin/bash
+        - -c
+        - |
+          set -Eeuo pipefail
+          keytool -importcert -noprompt -alias target-ca \
+            -file /opt/security/ca/ca.crt \
+            -keystore /tmp/target.truststore.p12 \
+            -storetype PKCS12 -storepass changeit >/dev/null
+          password=$(cat /opt/security/user/password)
+          printf '%s\n' \
+            'security.protocol=SASL_SSL' \
+            'sasl.mechanism=SCRAM-SHA-512' \
+            "sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username=\"target-shipping\" password=\"$password\";" \
+            'ssl.truststore.type=PKCS12' \
+            'ssl.truststore.location=/tmp/target.truststore.p12' \
+            'ssl.truststore.password=changeit' \
+            'enable.auto.commit=false' \
+            'auto.offset.reset=none' \
+            > /tmp/consumer.properties
+          unset password
+          exec /opt/kafka/bin/kafka-console-consumer.sh \
+            --bootstrap-server target-kafka-kafka-bootstrap:9093 \
+            --command-config /tmp/consumer.properties \
+            --topic legacy.orders --group shipping \
+            --formatter-property print.partition=true \
+            --formatter-property print.offset=true \
+            --formatter-property print.key=true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      volumeMounts:
+        - name: ca
+          mountPath: /opt/security/ca
+          readOnly: true
+        - name: user
+          mountPath: /opt/security/user
+          readOnly: true
+  volumes:
+    - name: ca
+      secret:
+        secretName: target-kafka-cluster-ca-cert
+    - name: user
+      secret:
+        secretName: target-shipping

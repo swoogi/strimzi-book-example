@@ -1,0 +1,110 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: diagnostic-traffic
+data:
+  producer.sh: |
+    #!/usr/bin/env bash
+    set -u
+    run_id="$(date +%s)-${HOSTNAME}"
+    counter=0
+    while true; do
+      event_id=$(printf 'diagnostic-%s-%06d' "$run_id" "$counter")
+      payload=$(printf '{"event_id":"%s","type":"order-created"}' "$event_id")
+      printf 'ATTEMPT|%s|%s|%s\n' "$event_id" "$(date +%s)" "$payload"
+      if printf '%s\n' "$payload" | /opt/kafka/bin/kafka-console-producer.sh \
+          --bootstrap-server commerce-kafka-kafka-bootstrap:9092 \
+          --topic orders --sync \
+          --command-property acks=all \
+          --command-property retries=0 \
+          --command-property compression.type=none \
+          --command-property request.timeout.ms=5000 \
+          --command-property delivery.timeout.ms=7000 \
+          --command-property max.block.ms=5000; then
+        printf 'ACK|%s|%s|%s\n' "$event_id" "$(date +%s)" "$payload"
+        counter=$((counter + 1))
+      else
+        printf 'RETRY|%s|%s\n' "$event_id" "$(date +%s)" >&2
+      fi
+      sleep 2
+    done
+  consumer.sh: |
+    #!/usr/bin/env bash
+    /opt/kafka/bin/kafka-console-consumer.sh \
+      --bootstrap-server commerce-kafka-kafka-bootstrap:9092 \
+      --topic orders --from-beginning --group diagnostic-observer | \
+    while IFS= read -r payload; do
+      printf 'CONSUMED|%s|%s\n' "$(date +%s)" "$payload"
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diagnostic-producer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: diagnostic-producer
+  template:
+    metadata:
+      labels:
+        app: diagnostic-producer
+    spec:
+      containers:
+        - name: producer
+          image: quay.io/strimzi/kafka:1.3.1-kafka-4.3.1
+          command: ["bash", "/opt/traffic/producer.sh"]
+          env:
+            - name: KAFKA_HEAP_OPTS
+              value: -Xms64m -Xmx128m
+          volumeMounts:
+            - name: scripts
+              mountPath: /opt/traffic
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: scripts
+          configMap:
+            name: diagnostic-traffic
+            defaultMode: 0555
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diagnostic-consumer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: diagnostic-consumer
+  template:
+    metadata:
+      labels:
+        app: diagnostic-consumer
+    spec:
+      containers:
+        - name: consumer
+          image: quay.io/strimzi/kafka:1.3.1-kafka-4.3.1
+          command: ["bash", "/opt/traffic/consumer.sh"]
+          env:
+            - name: KAFKA_HEAP_OPTS
+              value: -Xms64m -Xmx128m
+          volumeMounts:
+            - name: scripts
+              mountPath: /opt/traffic
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: scripts
+          configMap:
+            name: diagnostic-traffic
+            defaultMode: 0555

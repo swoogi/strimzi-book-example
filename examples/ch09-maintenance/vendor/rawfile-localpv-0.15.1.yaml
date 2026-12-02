@@ -1,0 +1,553 @@
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ch09-rawfile-rawfile-localpv-driver
+---
+# Source: rawfile-localpv/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  labels:
+    helm.sh/chart: rawfile-localpv-0.15.1
+    app.kubernetes.io/name: rawfile-localpv
+    app.kubernetes.io/instance: ch09-rawfile
+    app.kubernetes.io/version: "0.15.1"
+    app.kubernetes.io/managed-by: Helm
+  name: ch09-rawfile-rawfile-localpv-secrets
+type: Opaque
+data:
+  internal-signature: Y2gwOS1tYWludGVuYW5jZS1sb2NhbC10b2tlbg==
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-provisioner
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["persistentvolumes"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "update"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list", "watch", "create", "update", "patch"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshots"]
+    verbs: ["get", "list"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshotcontents"]
+    verbs: ["get", "list"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["csinodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["volumeattachments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["csistoragecapacities"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["daemonsets"]
+    verbs: ["get"]
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-broker
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumes"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-resizer
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["persistentvolumes"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims/status"]
+    verbs: ["patch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list", "watch", "create", "update", "patch"]
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-snapshotter
+rules:
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list", "watch", "create", "update", "patch"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshotclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshotcontents"]
+    verbs: ["create", "get", "list", "watch", "update", "delete", "patch"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshotcontents/status"]
+    verbs: ["update", "patch"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshots"]
+    verbs: ["get", "list", "watch", "update", "patch", "delete"]
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshots/status"]
+    verbs: ["update", "patch"]
+  # Leader election for the snapshot-controller.
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "watch", "list", "delete", "update", "create"]
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-provisioner
+subjects:
+  - kind: ServiceAccount
+    name: ch09-rawfile-rawfile-localpv-driver
+    namespace: openebs
+roleRef:
+  kind: ClusterRole
+  name: ch09-rawfile-rawfile-localpv-provisioner
+  apiGroup: rbac.authorization.k8s.io
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-broker
+subjects:
+  - kind: ServiceAccount
+    name: ch09-rawfile-rawfile-localpv-driver
+    namespace: openebs
+roleRef:
+  kind: ClusterRole
+  name: ch09-rawfile-rawfile-localpv-broker
+  apiGroup: rbac.authorization.k8s.io
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-resizer
+subjects:
+  - kind: ServiceAccount
+    name: ch09-rawfile-rawfile-localpv-driver
+    namespace: openebs
+roleRef:
+  kind: ClusterRole
+  name: ch09-rawfile-rawfile-localpv-resizer
+  apiGroup: rbac.authorization.k8s.io
+---
+# Source: rawfile-localpv/templates/rbac.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: ch09-rawfile-rawfile-localpv-snapshotter
+subjects:
+  - kind: ServiceAccount
+    name: ch09-rawfile-rawfile-localpv-driver
+    namespace: openebs
+roleRef:
+  kind: ClusterRole
+  name: ch09-rawfile-rawfile-localpv-snapshotter
+  apiGroup: rbac.authorization.k8s.io
+---
+# Source: rawfile-localpv/templates/node-plugin/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ch09-rawfile-rawfile-localpv-node
+  labels:
+    helm.sh/chart: rawfile-localpv-0.15.1
+    app.kubernetes.io/name: rawfile-localpv
+    app.kubernetes.io/instance: ch09-rawfile
+    app.kubernetes.io/version: "0.15.1"
+    app.kubernetes.io/managed-by: Helm
+    component: node
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: metrics
+      protocol: TCP
+    - name: internal
+      port: 4500
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: rawfile-localpv
+    app.kubernetes.io/instance: ch09-rawfile
+    component: node
+---
+# Source: rawfile-localpv/templates/node-plugin/daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ch09-rawfile-rawfile-localpv-node
+spec:
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: "100%"
+  selector:
+    matchLabels: &selectorLabels
+      app.kubernetes.io/name: rawfile-localpv
+      app.kubernetes.io/instance: ch09-rawfile
+      component: node
+  template:
+    metadata:
+      labels: *selectorLabels
+    spec:
+      serviceAccount: ch09-rawfile-rawfile-localpv-driver
+      priorityClassName: system-node-critical
+      tolerations:
+        null
+      nodeSelector:
+        null
+      affinity:
+        null
+      volumes:
+        - name: registration-dir
+          hostPath:
+            path: /var/lib/kubelet/plugins_registry
+            type: Directory
+        - name: socket-dir
+          hostPath:
+            path: /var/lib/kubelet/plugins/rawfile-localpv
+            type: DirectoryOrCreate
+        - name: mountpoint-dir
+          hostPath:
+            path: /var/lib/kubelet/
+            type: DirectoryOrCreate
+        - name: metadata-dir
+          hostPath:
+            path: /var/local/openebs/rawfile/ch09-rawfile/meta
+            type: DirectoryOrCreate
+        - name: device
+          hostPath:
+            path: /dev
+            type: Directory
+        
+        - name: pool-default
+          hostPath:
+            path: /var/local/openebs/rawfile/default-pool/
+            type: DirectoryOrCreate
+      containers:
+        - name: csi-driver
+          image: "docker.io/openebs/rawfile-localpv:v0.15.1"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+          env:
+            - name: PROVISIONER_NAME
+              value: "rawfile.csi.openebs.io"
+            - name: CSI_DRIVER__ENDPOINT
+              value: unix:///csi/csi.sock
+            - name: CSI_DRIVER__NODE_ID
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+            - name: CSI_DRIVER__ENABLE_METRICS
+              value: "false"
+            - name: CSI_DRIVER__METRICS_PORT
+              value: "9100"
+            - name: CSI_DRIVER__METADATA_DIR
+              value: /var/local/openebs/rawfile/ch09-rawfile/meta
+            - name: NAMESPACE
+              value: openebs
+            - name: LOG_LEVEL
+              value: INFO
+            - name: LOG_FORMAT
+              value: json
+            - name: CSI_DRIVER__PLUGIN_TYPE
+              value: node
+            - name: CSI_DRIVER__GRPC_WORKERS
+              value: "10"
+            - name: GA_ENABLED
+              value: "false"
+            - name: GA_DNS
+              value: "8.8.8.8:53"
+            - name: CSI_DRIVER__INTERNAL_IP
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: status.podIP
+            - name: INTERNAL_PORT
+              value: "4500"
+            - name: CSI_DRIVER__INTERNAL_GRPC_WORKERS
+              value: "10"
+            - name: NODE_DS
+              value: ch09-rawfile-rawfile-localpv-node
+            - name: INTERNAL_SIGNATURE
+              valueFrom:
+                secretKeyRef:
+                  name: ch09-rawfile-rawfile-localpv-secrets
+                  key: internal-signature
+            - name: CSI_DRIVER__DEFAULT_FS
+              value: ext4
+            - name: CSI_DRIVER__DEFAULT_POOL
+              value: default
+            - name: CSI_DRIVER__STORAGE_POOLS
+              value: |
+                {
+                  "default": {
+                    "path": "/var/local/openebs/rawfile/default-pool/"
+                  }
+                }
+            - name: CSI_DRIVER__CAPABILITIES__SNAPSHOTS__ENABLED
+              value: "false"
+            - name: CSI_DRIVER__CAPABILITIES__RESIZE__ENABLED
+              value: "true"
+          ports:
+            - name: metrics
+              containerPort: 9100
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+            - name: mountpoint-dir
+              mountPath: /var/lib/kubelet/
+              mountPropagation: "Bidirectional"
+            - name: metadata-dir
+              mountPath: /var/local/openebs/rawfile/ch09-rawfile/meta
+            - name: device
+              mountPath: /dev
+            
+            - name: pool-default
+              mountPath: /var/local/openebs/rawfile/default-pool/
+          resources:
+            {}
+        - name: node-driver-registrar
+          image: "registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.17.0"
+          imagePullPolicy: IfNotPresent
+          args:
+            - --csi-address=$(ADDRESS)
+            - --kubelet-registration-path=$(DRIVER_REG_SOCK_PATH)
+            - --health-port=9809
+            - --automaxprocs=true
+          env:
+            - name: ADDRESS
+              value: /csi/csi.sock
+            - name: DRIVER_REG_SOCK_PATH
+              value: /var/lib/kubelet/plugins/rawfile-localpv/csi.sock
+          ports:
+            - containerPort: 9809
+              name: healthz
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: healthz
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+            - name: registration-dir
+              mountPath: /registration
+          resources:
+            {}
+        - name: external-provisioner
+          image: "registry.k8s.io/sig-storage/csi-provisioner:v6.3.0"
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--csi-address=$(ADDRESS)"
+            - "--feature-gates=Topology=true"
+            - "--strict-topology"
+            - "--immediate-topology=false"
+            - "--timeout=120s"
+            - "--enable-capacity=true"
+            - "--capacity-for-immediate-binding=true"
+            - "--capacity-ownerref-level=1" # DaemonSet
+            - "--node-deployment=true"
+            - "--extra-create-metadata=true"
+            - "--capacity-poll-interval=1m"
+            - "--automaxprocs=true"
+          env:
+            - name: ADDRESS
+              value: /csi/csi.sock
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+          resources:
+            {}
+---
+# Source: rawfile-localpv/templates/controller/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ch09-rawfile-rawfile-localpv-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels: &selectorLabels
+      app.kubernetes.io/name: rawfile-localpv
+      app.kubernetes.io/instance: ch09-rawfile
+      component: controller
+  template:
+    metadata:
+      labels: *selectorLabels
+    spec:
+      serviceAccount: ch09-rawfile-rawfile-localpv-driver
+      priorityClassName: system-cluster-critical
+      tolerations:
+        - effect: NoSchedule
+          key: node-role.kubernetes.io/control-plane
+          operator: Exists
+        - effect: NoSchedule
+          key: node-role.kubernetes.io/master
+          operator: Exists
+      nodeSelector:
+        null
+      affinity:
+        null
+      volumes:
+        - name: socket-dir
+          emptyDir: {}
+      containers:
+        - name: csi-driver
+          image: "docker.io/openebs/rawfile-localpv:v0.15.1"
+          imagePullPolicy: IfNotPresent
+          args:
+            - csi-driver
+            - --enable-metrics=false
+          env:
+            - name: PROVISIONER_NAME
+              value: "rawfile.csi.openebs.io"
+            - name: CSI_DRIVER__ENDPOINT
+              value: unix:///csi/csi.sock
+            - name: CSI_DRIVER__NODE_ID
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+            - name: NAMESPACE
+              value: openebs
+            - name: LOG_LEVEL
+              value: INFO
+            - name: LOG_FORMAT
+              value: json
+            - name: CSI_DRIVER__PLUGIN_TYPE
+              value: controller
+            - name: CSI_DRIVER__GRPC_WORKERS
+              value: "10"
+            - name: GA_ENABLED
+              value: "false"
+            - name: GA_DNS
+              value: "8.8.8.8:53"
+            - name: INTERNAL_PORT
+              value: "4500"
+            - name: NODE_DS
+              value: ch09-rawfile-rawfile-localpv-node
+            - name: INTERNAL_SIGNATURE
+              valueFrom:
+                secretKeyRef:
+                  name: ch09-rawfile-rawfile-localpv-secrets
+                  key: internal-signature
+            - name: CSI_DRIVER__CAPABILITIES__SNAPSHOTS__ENABLED
+              value: "false"
+            - name: CSI_DRIVER__CAPABILITIES__RESIZE__ENABLED
+              value: "true"
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+          resources:
+            {}
+        - name: external-resizer
+          image: "registry.k8s.io/sig-storage/csi-resizer:v2.2.1"
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--csi-address=$(ADDRESS)"
+            - "--handle-volume-inuse-error=false"
+            - "--timeout=30s"
+            - "--automaxprocs=true"
+          env:
+            - name: ADDRESS
+              value: /csi/csi.sock
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+          resources:
+            {}
+---
+# Source: rawfile-localpv/templates/driver.yaml
+apiVersion: storage.k8s.io/v1
+kind: CSIDriver
+metadata:
+  name: rawfile.csi.openebs.io
+spec:
+  attachRequired: false
+  podInfoOnMount: true
+  fsGroupPolicy: File
+  storageCapacity: true
+  volumeLifecycleModes:
+    - Persistent
+---
+# Source: rawfile-localpv/templates/storageclass.yaml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: rawfile-localpv
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "-5"
+    
+provisioner: rawfile.csi.openebs.io
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+mountOptions:
+  []
+parameters:
+  csi.storage.k8s.io/fstype: ext4
+  thinProvision: "false"
+  formatOptions: ""
+  copyOnWrite: ""
+  freezeFs: "false"

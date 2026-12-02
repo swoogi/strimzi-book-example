@@ -1,0 +1,27 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: target-controllers
+  labels:
+    strimzi.io/cluster: target-kafka
+spec:
+  replicas: 1
+  roles: [controller]
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 1Gi
+        class: standard
+        deleteClaim: false
+        kraftMetadata: shared
+  resources:
+    requests:
+      cpu: 200m
+      memory: 384Mi
+    limits:
+      memory: 768Mi
+  jvmOptions:
+    -Xms: 192m
+    -Xmx: 192m

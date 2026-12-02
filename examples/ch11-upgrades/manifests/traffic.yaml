@@ -1,0 +1,106 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: upgrade-traffic
+data:
+  producer.sh: |
+    #!/usr/bin/env bash
+    set -u
+    counter=0
+    while true; do
+      event_id=$(printf 'upgrade-%06d' "$counter")
+      payload=$(printf '{"event_id":"%s","type":"order-created"}' "$event_id")
+      if printf '%s\n' "$payload" | /opt/kafka/bin/kafka-console-producer.sh \
+          --bootstrap-server commerce-kafka-kafka-bootstrap:9092 \
+          --topic orders --sync --producer-property acks=all \
+          --producer-property request.timeout.ms=10000 \
+          --producer-property delivery.timeout.ms=15000; then
+        printf 'PRODUCED|%s|%s|%s\n' "$event_id" "$(date +%s)" "$payload"
+        counter=$((counter + 1))
+      else
+        printf 'PRODUCE_FAILED|%s\n' "$event_id" >&2
+      fi
+      sleep 2
+    done
+  consumer.sh: |
+    #!/usr/bin/env bash
+    /opt/kafka/bin/kafka-console-consumer.sh \
+      --bootstrap-server commerce-kafka-kafka-bootstrap:9092 \
+      --topic orders --from-beginning \
+      --consumer-property group.id=upgrade-observer \
+      --consumer-property auto.commit.interval.ms=1000 | \
+    while IFS= read -r payload; do
+      printf 'CONSUMED|%s|%s\n' "$(date +%s)" "$payload"
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: upgrade-producer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: upgrade-producer
+  template:
+    metadata:
+      labels:
+        app: upgrade-producer
+    spec:
+      containers:
+        - name: producer
+          image: quay.io/strimzi/kafka:1.1.0-kafka-4.2.0
+          command: ["bash", "/opt/traffic/producer.sh"]
+          env:
+            - name: KAFKA_HEAP_OPTS
+              value: -Xms64m -Xmx128m
+          volumeMounts:
+            - name: scripts
+              mountPath: /opt/traffic
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: scripts
+          configMap:
+            name: upgrade-traffic
+            defaultMode: 0555
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: upgrade-consumer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: upgrade-consumer
+  template:
+    metadata:
+      labels:
+        app: upgrade-consumer
+    spec:
+      containers:
+        - name: consumer
+          image: quay.io/strimzi/kafka:1.1.0-kafka-4.2.0
+          command: ["bash", "/opt/traffic/consumer.sh"]
+          env:
+            - name: KAFKA_HEAP_OPTS
+              value: -Xms64m -Xmx128m
+          volumeMounts:
+            - name: scripts
+              mountPath: /opt/traffic
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: scripts
+          configMap:
+            name: upgrade-traffic
+            defaultMode: 0555

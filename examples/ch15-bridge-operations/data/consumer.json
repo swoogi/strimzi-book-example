@@ -1,0 +1,6 @@
+{
+  "name": "delivery-http",
+  "format": "json",
+  "auto.offset.reset": "earliest",
+  "enable.auto.commit": false
+}

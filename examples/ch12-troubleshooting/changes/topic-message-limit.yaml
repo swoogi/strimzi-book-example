@@ -1,0 +1,15 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: priority-orders
+  labels:
+    strimzi.io/cluster: commerce-kafka
+# tag::ch12-topic-message-limit-fault[]
+spec:
+  partitions: 1
+  replicas: 2
+  config:
+    max.message.bytes: 256
+    min.insync.replicas: 1
+    retention.ms: 3600000
+# end::ch12-topic-message-limit-fault[]

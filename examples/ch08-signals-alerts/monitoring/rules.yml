@@ -1,0 +1,110 @@
+# tag::ch08s-rules-header[]
+groups:
+  - name: commerce-kafka
+    rules:
+# end::ch08s-rules-header[]
+# tag::ch08s-rules-lag[]
+      - alert: DeliveryLag
+        expr: >-
+          sum(kafka_consumergroup_lag{
+            consumergroup="delivery",topic="orders"
+          }) > 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Delivery has unconsumed records.
+# end::ch08s-rules-lag[]
+# tag::ch08s-rules-urp[]
+      - alert: UnderReplicated
+        expr: >-
+          sum(kafka_server_replicamanager_underreplicatedpartitions) > 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Some replicas are outside ISR.
+# end::ch08s-rules-urp[]
+# tag::ch08s-rules-scrape[]
+      - alert: KafkaExporterScrapeFailed
+        expr: up{job="kafka-exporter"} == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus cannot scrape Kafka Exporter.
+      - alert: KafkaExporterTargetMissing
+        expr: absent_over_time(up{job="kafka-exporter"}[1m])
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: The expected Kafka Exporter target is absent.
+# end::ch08s-rules-scrape[]
+# tag::ch08s-rules-pvc-low[]
+      - alert: BrokerPVCFreeSpaceLow
+        expr: >-
+          kubelet_volume_stats_available_bytes{
+            namespace="kafka",
+            persistentvolumeclaim=~"data-0-commerce-kafka-brokers-.*"
+          }
+          /
+          kubelet_volume_stats_capacity_bytes{
+            namespace="kafka",
+            persistentvolumeclaim=~"data-0-commerce-kafka-brokers-.*"
+          }
+          < 0.95
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: A broker PVC has less than 95% space available in this lab.
+# end::ch08s-rules-pvc-low[]
+# tag::ch08s-rules-pvc-missing-0[]
+      - alert: BrokerPVCStatsMissing
+        expr: >-
+          absent(kubelet_volume_stats_capacity_bytes{
+            namespace="kafka",
+            persistentvolumeclaim="data-0-commerce-kafka-brokers-0"
+          })
+          or
+          absent(kubelet_volume_stats_used_bytes{
+            namespace="kafka",
+            persistentvolumeclaim="data-0-commerce-kafka-brokers-0"
+          })
+          or
+          absent(kubelet_volume_stats_available_bytes{
+            namespace="kafka",
+            persistentvolumeclaim="data-0-commerce-kafka-brokers-0"
+          })
+        for: 30s
+        labels:
+          severity: warning
+          persistentvolumeclaim: data-0-commerce-kafka-brokers-0
+        annotations:
+          summary: Expected broker PVC space series are missing.
+# end::ch08s-rules-pvc-missing-0[]
+# tag::ch08s-rules-pvc-missing-1[]
+      - alert: BrokerPVCStatsMissing
+        expr: >-
+          absent(kubelet_volume_stats_capacity_bytes{
+            namespace="kafka",
+            persistentvolumeclaim="data-0-commerce-kafka-brokers-1"
+          })
+          or
+          absent(kubelet_volume_stats_used_bytes{
+            namespace="kafka",
+            persistentvolumeclaim="data-0-commerce-kafka-brokers-1"
+          })
+          or
+          absent(kubelet_volume_stats_available_bytes{
+            namespace="kafka",
+            persistentvolumeclaim="data-0-commerce-kafka-brokers-1"
+          })
+        for: 30s
+        labels:
+          severity: warning
+          persistentvolumeclaim: data-0-commerce-kafka-brokers-1
+        annotations:
+          summary: Expected broker PVC space series are missing.
+# end::ch08s-rules-pvc-missing-1[]

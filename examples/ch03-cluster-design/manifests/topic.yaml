@@ -1,0 +1,14 @@
+# tag::ch03d-source-08[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    retention.ms: 3600000
+    min.insync.replicas: 2
+# end::ch03d-source-08[]

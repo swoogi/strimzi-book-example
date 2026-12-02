@@ -1,0 +1,13 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: legacy-orders-shadow
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  topicName: legacy.orders
+  partitions: 1
+  replicas: 2
+  config:
+    cleanup.policy: delete
+    retention.ms: 86400000

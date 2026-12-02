@@ -1,0 +1,5 @@
+{
+  "records": [
+    {"key": "order-1004", "value": {"id": 1004, "status": "CREATED"}}
+  ]
+}

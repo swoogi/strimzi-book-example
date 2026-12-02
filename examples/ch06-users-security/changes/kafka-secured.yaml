@@ -1,0 +1,35 @@
+# tag::ch06s-source-01[]
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: commerce-kafka
+spec:
+  kafka:
+    version: 4.3.1
+    metadataVersion: 4.3-IV0
+    listeners:
+      - name: scram
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: scram-sha-512
+      - name: mtls
+        port: 9094
+        type: internal
+        tls: true
+        authentication:
+          type: tls
+    authorization:
+      type: simple
+# end::ch06s-source-01[]
+    config:
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      default.replication.factor: 1
+      min.insync.replicas: 1
+      auto.create.topics.enable: false
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}

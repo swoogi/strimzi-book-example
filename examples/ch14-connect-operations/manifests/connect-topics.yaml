@@ -1,0 +1,53 @@
+# tag::ch14-internal-topics[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders-connect-configs
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    cleanup.policy: compact
+    min.insync.replicas: 1
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders-connect-offsets
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    cleanup.policy: compact
+    min.insync.replicas: 1
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders-connect-status
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    cleanup.policy: compact
+    min.insync.replicas: 1
+# end::ch14-internal-topics[]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: commerce.public.orders
+  labels:
+    strimzi.io/cluster: commerce-kafka
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    retention.ms: 3600000
+    min.insync.replicas: 1

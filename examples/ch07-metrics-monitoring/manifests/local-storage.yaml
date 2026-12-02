@@ -1,0 +1,77 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ch07-observable-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+---
+# tag::ch07m-source-storage[]
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch07-local-a
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch07-observable-local
+  local:
+    path: /var/local/strimzi-ch07-metrics-monitoring/volumes/volume-a
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch07-metrics-monitoring-control-plane
+# end::ch07m-source-storage[]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch07-local-b
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch07-observable-local
+  local:
+    path: /var/local/strimzi-ch07-metrics-monitoring/volumes/volume-b
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch07-metrics-monitoring-control-plane
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch07-local-c
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch07-observable-local
+  local:
+    path: /var/local/strimzi-ch07-metrics-monitoring/volumes/volume-c
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch07-metrics-monitoring-control-plane

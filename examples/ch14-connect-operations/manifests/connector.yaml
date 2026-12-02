@@ -1,0 +1,29 @@
+# tag::ch14-connector[]
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnector
+metadata:
+  name: orders-source
+  labels:
+    strimzi.io/cluster: orders-connect
+spec:
+  class: io.debezium.connector.postgresql.PostgresConnector
+  tasksMax: 1
+  listOffsets:
+    toConfigMap:
+      name: orders-source-offsets
+  config:
+    database.hostname: orders-db
+    database.port: 5432
+    database.user: debezium
+    database.password: ${env:DB_PASSWORD}
+    database.dbname: commerce
+    topic.prefix: commerce
+    plugin.name: pgoutput
+    slot.name: orders_slot
+    publication.name: orders_publication
+    publication.autocreate.mode: disabled
+    table.include.list: public.orders
+    snapshot.mode: initial
+    include.schema.changes: false
+    errors.max.retries: 0
+# end::ch14-connector[]

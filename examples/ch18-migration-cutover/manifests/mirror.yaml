@@ -1,0 +1,77 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaMirrorMaker2
+metadata:
+  name: orders-mirror
+spec:
+  version: 4.3.1
+  replicas: 1
+  target:
+    alias: new
+    bootstrapServers: target-kafka-kafka-bootstrap:9093
+    groupId: orders-mirror
+    configStorageTopic: orders-mirror-configs
+    offsetStorageTopic: orders-mirror-offsets
+    statusStorageTopic: orders-mirror-status
+    tls:
+      trustedCertificates:
+        - secretName: target-kafka-cluster-ca-cert
+          certificate: ca.crt
+    authentication:
+      type: scram-sha-512
+      username: mm2-target
+      passwordSecret:
+        secretName: mm2-target
+        password: password
+    config:
+      config.storage.replication.factor: 1
+      offset.storage.replication.factor: 1
+      status.storage.replication.factor: 1
+      plugin.discovery: service_load
+  mirrors:
+    - source:
+        alias: legacy
+        bootstrapServers: source-kafka:9093
+        tls:
+          trustedCertificates:
+            - secretName: source-ca
+              certificate: ca.crt
+        authentication:
+          type: tls
+          certificateAndKey:
+            secretName: mm2-source
+            certificate: tls.crt
+            key: tls.key
+      topicsPattern: orders
+      groupsPattern: shipping
+      sourceConnector:
+        tasksMax: 1
+        config:
+          replication.factor: 1
+          offset-syncs.topic.replication.factor: 1
+          offset-syncs.topic.location: target
+          refresh.topics.interval.seconds: 10
+          sync.topic.configs.interval.seconds: 10
+          sync.topic.acls.enabled: false
+          offset.lag.max: 1
+          replication.policy.class: org.apache.kafka.connect.mirror.DefaultReplicationPolicy
+          replication.policy.separator: .
+      checkpointConnector:
+        tasksMax: 1
+        config:
+          checkpoints.topic.replication.factor: 1
+          offset-syncs.topic.location: target
+          refresh.groups.interval.seconds: 10
+          emit.checkpoints.interval.seconds: 10
+          sync.group.offsets.enabled: true
+          sync.group.offsets.interval.seconds: 10
+          replication.policy.class: org.apache.kafka.connect.mirror.DefaultReplicationPolicy
+          replication.policy.separator: .
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+  jvmOptions:
+    -Xms: 256m
+    -Xmx: 512m

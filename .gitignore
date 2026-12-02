@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+examples/**/.kubeconfig
+examples/**/results/
+examples/**/.state/*
+!examples/**/.state/.gitkeep
+examples/ch03-cluster-design/.deletion-baseline.tsv
+examples/ch04-client-listeners/.host-client-venv/

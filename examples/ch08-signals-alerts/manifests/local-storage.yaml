@@ -1,0 +1,75 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ch08-observable-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch08-local-a
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch08-observable-local
+  local:
+    path: /var/local/strimzi-ch08-signals-alerts/volumes/volume-a
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch08-signals-alerts-control-plane
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch08-local-b
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch08-observable-local
+  local:
+    path: /var/local/strimzi-ch08-signals-alerts/volumes/volume-b
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch08-signals-alerts-control-plane
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch08-local-c
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch08-observable-local
+  local:
+    path: /var/local/strimzi-ch08-signals-alerts/volumes/volume-c
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch08-signals-alerts-control-plane

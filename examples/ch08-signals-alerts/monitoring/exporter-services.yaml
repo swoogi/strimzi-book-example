@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: operator-metrics
+  namespace: kafka
+spec:
+  selector:
+    name: strimzi-cluster-operator
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-exporter
+  namespace: kafka
+spec:
+  selector:
+    strimzi.io/name: commerce-kafka-kafka-exporter
+  ports:
+    - name: metrics
+      port: 9404
+      targetPort: 9404

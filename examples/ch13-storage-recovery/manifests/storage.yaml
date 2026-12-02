@@ -1,0 +1,154 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ch13-recovery-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+---
+# tag::ch13-source-storage[]
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch13-broker-3
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch13-recovery-local
+  claimRef:
+    namespace: kafka
+    name: data-0-commerce-kafka-brokers-3
+  local:
+    path: /var/local/strimzi-ch13-storage-recovery/volumes/broker-3
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - strimzi-ch13-storage-recovery-control-plane
+# end::ch13-source-storage[]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch13-broker-4
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch13-recovery-local
+  claimRef:
+    namespace: kafka
+    name: data-0-commerce-kafka-brokers-4
+  local:
+    path: /var/local/strimzi-ch13-storage-recovery/volumes/broker-4
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [strimzi-ch13-storage-recovery-control-plane]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch13-broker-5
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch13-recovery-local
+  claimRef:
+    namespace: kafka
+    name: data-0-commerce-kafka-brokers-5
+  local:
+    path: /var/local/strimzi-ch13-storage-recovery/volumes/broker-5
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [strimzi-ch13-storage-recovery-control-plane]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch13-controller-0
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch13-recovery-local
+  claimRef:
+    namespace: kafka
+    name: data-0-commerce-kafka-controllers-0
+  local:
+    path: /var/local/strimzi-ch13-storage-recovery/volumes/controller-0
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [strimzi-ch13-storage-recovery-control-plane]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch13-controller-1
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch13-recovery-local
+  claimRef:
+    namespace: kafka
+    name: data-0-commerce-kafka-controllers-1
+  local:
+    path: /var/local/strimzi-ch13-storage-recovery/volumes/controller-1
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [strimzi-ch13-storage-recovery-control-plane]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ch13-controller-2
+spec:
+  capacity:
+    storage: 256Mi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ch13-recovery-local
+  claimRef:
+    namespace: kafka
+    name: data-0-commerce-kafka-controllers-2
+  local:
+    path: /var/local/strimzi-ch13-storage-recovery/volumes/controller-2
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [strimzi-ch13-storage-recovery-control-plane]
