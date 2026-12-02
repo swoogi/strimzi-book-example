@@ -101,9 +101,19 @@ WSL 배포판을 재시작하지는 않는다. 설치 후 로컬 서비스는 `s
 - [WSL systemd 안내](https://learn.microsoft.com/ko-kr/windows/wsl/systemd)
 
 macOS에서는 [Homebrew·Colima 명령](commands-macos.sh)을 사용한다. macOS ARM64에서 공통 CLI를
-격리 경로에 설치하고 기존 Colima 엔진 연결을 확인했다. WSL2 Ubuntu에서 전 장을
-실행한 기록은 Strimzi 1.2.0 기준이다. 1.3.1의 주요 실습은 macOS ARM64의 Colima에서
-다시 확인했다. Homebrew·Colima·Ubuntu Docker 신규 설치와 WSL2 설치 절차는 미검증이다.
+격리 경로에 설치하고 기존 Colima 엔진 연결과 Strimzi 1.3.1 주요 실습을 확인했다.
+
+## WSL2 실행 검증
+
+Ubuntu 26.04.1 LTS WSL2(x86_64)에서 기존 Docker Engine 29.8.2를 사용해 Strimzi
+1.3.1 예제 1~18장을 실행했다. 공통 CLI 스크립트로 kind 0.33.0과 kubectl 1.36.4를
+격리 경로에 설치하고 체크섬을 확인했다. Docker Engine 신규 설치 스크립트의 대상은
+[Ubuntu 24.04](#ubuntu-2404의-docker-engine)다.
+
+여러 kind 클러스터를 동시에 시작했을 때 `kube-proxy`에 `too many open files`가 발생했다.
+WSL2에서는 한 장씩 실행하고 해당 장의 정리 절차를 마친 뒤 다음 장을 시작한다. 8장의
+Grafana 준비 시간 초과는 단독 재실행에서 해소됐다. 15장은 기본 IPv4 포트가 사용 중이어서
+[빈 포트로 바꿔 실행](../ch15-bridge-operations/README.md#bridge-배포와-http-응답)했다.
 
 ## 명령 참조 파일
 

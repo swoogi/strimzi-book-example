@@ -11,7 +11,8 @@
   1.36.4를 사용한다. 도구 설치와 Docker 연결 점검은
   [부록 A](../appendix-a/README.md)를 따른다.
 - Kubernetes 1.36.4, Strimzi 1.3.1, Kafka 4.3.1을 사용한다. 작성 환경은 macOS
-  ARM64의 Colima Docker VM 4 CPU·약 8GiB다. WSL2에서는 별도로 실행 검증하지 않았다.
+  ARM64의 Colima Docker VM 4 CPU·약 8GiB다. 같은 절차를
+  [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서도 실행했다.
 - 클러스터는 `strimzi-ch02-model`, 컨텍스트는 `kind-strimzi-ch02-model`이다.
   전용 연결 파일은 이 디렉터리의 `.kubeconfig`다.
 - Cluster Operator는 `strimzi-system`에 설치하고 `kafka`만 감시한다. Kafka와

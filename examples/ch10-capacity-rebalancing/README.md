@@ -10,8 +10,9 @@ Cruise Control을 직접 활성화하고 브로커 3번을 추가한 뒤 제안�
   Python은 이동 관찰에 표준 라이브러리만 사용한다. [설치 안내](../appendix-a/README.md)와
   [장별 도구 확인](../appendix-a/README.md#장별-추가-도구)을 따른다.
 - Strimzi 1.3.1, Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4, Prometheus 3.13.1을 사용한다.
-- 스크립트는 macOS 기본 Bash 3.2에서 사용할 수 있는 문법을 사용한다. 실행 검증 환경은
-  macOS ARM64 Colima 4 CPU·약 8GiB다. 최소 자원이나 WSL2 실행을 검증한 값은 아니다.
+- 스크립트는 macOS 기본 Bash 3.2에서 사용할 수 있는 문법을 사용한다. macOS ARM64
+  Colima 4 CPU·약 8GiB와 [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서
+  브로커 추가·제거와 축소 후 송수신을 확인했다.
 - kind 클러스터는 `strimzi-ch10-capacity`, 컨텍스트는 `kind-strimzi-ch10-capacity`,
   네임스페이스는 `kafka`이며 이 디렉터리의 `.kubeconfig`로 격리한다.
 - 단일 kind 노드에서 컨트롤러 ID 2, 기존 브로커 ID 0·1, 추가 브로커 ID 3을 사용한다.
@@ -93,6 +94,8 @@ bash inspect.sh proposal add-broker-3
 `bash inspect.sh proposal add-broker-3`으로 상태·관측 창을 확인하고 샘플 반영을
 기다린 뒤 아래 `refresh` 명령으로 새 세션과 양수 이동량을 다시 검토한다. 반복되면
 Cruise Control 로그와 입력 상태를 진단하고 전용 환경을 정리해 새로 시작한다.
+WSL2에서도 첫 제안의 이동량이 0으로 표시된 실행이 있었고, 새 환경의 재시험에서는
+양수 이동량을 확인한 뒤 브로커 제거까지 마쳤다.
 
 승인 전에 `optimizationResult`에서 이동량·이동 수, 균형 점수의 전후, 용량 판정과
 `provisionRecommendation`, 제외된 브로커·토픽을 확인한다. ConfigMap의

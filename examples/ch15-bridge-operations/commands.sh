@@ -28,8 +28,8 @@ kubectl -n kafka exec kafka-client -- \
 cd examples/ch15-bridge-operations
 export KUBECONFIG="$PWD/.kubeconfig"
 kubectl config use-context kind-strimzi-ch15
-kubectl -n kafka port-forward service/orders-http-bridge-service \
-  18080:8080
+kubectl -n kafka port-forward --address 127.0.0.1 \
+  service/orders-http-bridge-service 18080:8080
 # end::ch15-input-03[]
 
 # tag::ch15-input-04[]

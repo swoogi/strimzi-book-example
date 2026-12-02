@@ -187,8 +187,9 @@ Kafka 변경 대기가 실패하면 `kubectl -n kafka get kafka commerce-kafka -
 정리 스크립트가 전용 kind 클러스터를 삭제하므로 Kafka 클러스터 리소스와 PVC에
 저장된 파일도 사라진다.
 
-이 예제는 Darwin arm64, Colima, Python 3.14.6, `kafka-python 3.0.2`
-조합에서 실제 실행했다. WSL2의 호스트 포트 전달 경로는 이 실행에서 검증하지 않았다.
+macOS ARM64 Colima에서 Python 3.14.6과 `kafka-python 3.0.2`로 실행했다.
+[WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서는 Python 3.14.4와
+`kafka-python 3.0.2`로 WSL2 터미널의 `127.0.0.1`을 통해 접속, 송수신, 실패 후 복구를 확인했다.
 
 <!-- snippet:start ch04l-input-10 -->
 ```bash
