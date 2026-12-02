@@ -39,12 +39,16 @@ bash verify-recovery.sh rbac-during rbac-recovered
 # end::ch12-input-03[]
 
 # tag::ch12-input-04[]
-kubectl -n kafka apply -f changes/node-pool-unschedulable.yaml
+before_uid=$(kubectl -n kafka get pod commerce-kafka-diagnostic-2 \
+  -o jsonpath='{.metadata.uid}') && \
+  test -n "$before_uid" && \
+  kubectl -n kafka apply -f changes/node-pool-unschedulable.yaml && \
+  bash wait-pending.sh "$before_uid"
 # end::ch12-input-04[]
 
 # tag::ch12-investigate-pending[]
 kubectl -n kafka get pod commerce-kafka-diagnostic-2 -o json | jq \
-  '{phase:.status.phase,nodeName:.spec.nodeName,
+  '{uid:.metadata.uid,phase:.status.phase,nodeName:.spec.nodeName,
     conditions:.status.conditions,containerStatuses:.status.containerStatuses}'
 kubectl -n kafka describe pod commerce-kafka-diagnostic-2
 kubectl get node strimzi-ch12-troubleshooting-control-plane --show-labels
@@ -109,15 +113,14 @@ kubectl -n kafka get endpointslice \
 # end::ch12-investigate-message-limit[]
 
 # tag::ch12-input-07[]
-set +e
-bash send-large-order.sh diagnostic-priority-000001 rejected
-rejected_exit=$?
-set -e
+rejected_exit=0
+bash send-large-order.sh diagnostic-priority-000001 rejected || rejected_exit=$?
 echo "rejected_exit=$rejected_exit"
-before=$(awk -F= '$1=="before_offset" {print $2}' \
-  .state/large-rejected/result.txt)
-bash verify-large-message.sh diagnostic-priority-000001 "$before" 0
-bash verify-recovery.sh oom-recovered message-limit-active
+test "$rejected_exit" -eq 1 && \
+  before=$(awk -F= '$1=="before_offset" {print $2}' \
+    .state/large-rejected/result.txt) && \
+  bash verify-large-message.sh diagnostic-priority-000001 "$before" 0 && \
+  bash verify-recovery.sh oom-recovered message-limit-active
 # end::ch12-input-07[]
 
 # tag::ch12-input-08[]

@@ -15,16 +15,15 @@ PostgreSQL에서는 계정·암호와 복제·테이블 권한을 확인한다. 
 - Strimzi 1.3.1, Kafka 4.3.1, kind 노드 Kubernetes 1.36.4를 사용한다.
 - Debezium PostgreSQL 3.3.1.Final과 PostgreSQL 17.6을 사용한다.
 - 단일 kind 노드에 컨트롤러·브로커·Connect 워커·PostgreSQL을 각각 하나씩 실행한다.
-  이전 1.3.0 전체 실습은 macOS ARM64 Colima 4 CPU·약 8GiB에서 검증했으며 이 값은 자원 하한이 아니다.
+  1.3.1 전체 실습은 macOS ARM64 Colima의 CPU 4개·메모리 약 8GiB에서 검증했다.
 - `strimzi-ch14` 클러스터, `kafka` 네임스페이스, 전용 `.kubeconfig`,
   `strimzi-ch14-registry`와 호스트 포트 `127.0.0.1:15014`를 사용한다.
 - 공식 Strimzi Connect Build를 실습한다. 빌드 Pod는 버전과 SHA-512를 고정한 공식
   Debezium 플러그인 아카이브를 받아 전용 로컬 레지스트리에 이미지를 저장한다.
   Strimzi 1.3.1에서는 Buildah가 이 기능의 정식 빌더이며 Kaniko는 제거됐다.
 
-1.3.1에서 Buildah 이미지 빌드와 완성된 워커의 Debezium 플러그인 인식을 확인했다.
-CDC·커넥터 수명주기·DB 장애 복구는 1.3.0 전체 실습에서 확인했다. 본문의 일부
-동적 출력값은 1.2.0에서 관찰했다.
+1.3.1에서 Buildah 이미지 빌드와 Debezium 플러그인 인식, CDC, 커넥터 수명주기,
+DB 장애 복구와 재시도를 확인했다. 본문의 일부 출력값은 1.2.0과 1.3.0에서 관찰했다.
 
 사전 빌드 이미지를 쓰는 환경에서는 같은 Strimzi 기본 이미지와 플러그인 디렉터리,
 실행 사용자, 다운로드 URL과 체크섬을 보존해야 한다. 레지스트리의 TLS 신뢰와 push/pull
@@ -433,57 +432,66 @@ kubectl -n kafka delete -f manifests/connector-missing.yaml
 
 DB를 중단하면 워커와 커넥터 인스턴스가 남아 있어도 태스크가 실패할 수 있다. 먼저
 `inspect.sh status`에서 `KafkaConnect`는 `Ready`, 커넥터는 `RUNNING`, 태스크는 `FAILED`로
-갈린 상태와 PostgreSQL 연결 종료 원인을 확인한다. DB를 복구한 뒤 실패한 태스크의
-소스 오프셋을 새로 목록화한다. Operator가 목록 요청 주석을 제거한 뒤 ConfigMap의
+갈린 상태와 PostgreSQL 연결 종료 원인을 확인한다.
+
+<!-- snippet:start ch14-outage-observe -->
+```bash
+kubectl -n kafka scale deployment/orders-db --replicas=0 && \
+  kubectl -n kafka wait kafkaconnector/orders-source \
+    --for=condition=NotReady --timeout=300s && \
+  bash inspect.sh status
+```
+<!-- snippet:end ch14-outage-observe -->
+
+DB를 복구한 뒤 실패한 태스크의 소스 오프셋을 새로 목록화한다. Operator가 목록 요청
+주석을 제거한 뒤 ConfigMap의
 내용과 `orders_slot`을 검사한다. `check-restart.sh`는 저장된
 `lsn_commit`·`lsn`과 슬롯의 `restart_lsn`·`confirmed_flush_lsn`, `wal_status`를 대조한다.
 슬롯이 없거나 사용 중이거나 WAL이 `reserved`/`extended` 상태가 아니거나 위치 관계가 맞지 않으면
-`STOP`과 함께 실패한다. 그때는 주문 삽입과 재시작 명령을 실행하지 않고 DB 상태와
-CDC 기록을 조사한다. 슬롯의 존재나 `retained_wal_bytes`만으로 재개를 보장할 수 없다.
+`STOP`과 함께 실패한다. 슬롯의 존재나 `retained_wal_bytes`만으로 재개를 보장할 수 없다.
 
-검사를 통과하면 주문 1008을 넣고 같은 검사를 다시 수행한 뒤 실패한 태스크를 재시작한다.
-`&&`로 연결한 명령은 어느 검사나 삽입이 실패해도 뒤의 재시작 요청을 건너뛴다.
-주석이 제거되고 주문 1008이 Kafka 오프셋 8에 도착하며 슬롯
-위치와 `offsets.json`의 소스 오프셋이 다시 진행해야 복구가 끝난다. 주문 1008 쓰기는 DB가 중단된
-동안이 아니라 DB 복구 뒤 태스크 재개 전에 수행한다. 검사는 조회 시점의 중단 조건이며
-최종 레코드 대조를 대신하지 않는다.
+첫 검사를 통과하면 주문 1008을 넣고 같은 검사를 다시 수행한다. `&&`로 연결한 명령은
+실패한 단계에서 멈춘다. 두 번째 검사를 통과해 재시작 주석을 제출한 경우에만 주석 제거와
+태스크의 `RUNNING` 전환을 기다린다. 주문 1008이 Kafka 오프셋 8에 도착하고 슬롯과
+`offsets.json`의 소스 오프셋이 다시 진행해야 복구가 끝난다.
 
 <!-- snippet:start ch14-input-09 -->
 ```bash
-kubectl -n kafka scale deployment/orders-db --replicas=0
-kubectl -n kafka wait kafkaconnector/orders-source \
-  --for=condition=NotReady --timeout=300s
-bash inspect.sh status
-kubectl -n kafka scale deployment/orders-db --replicas=1
-kubectl -n kafka rollout status deployment/orders-db --timeout=180s
-kubectl -n kafka annotate kafkaconnector orders-source \
-  strimzi.io/connector-offsets=list --overwrite
-bash wait-annotation.sh strimzi.io/connector-offsets
-bash inspect.sh source-offsets
-bash inspect.sh slot
-bash check-restart.sh && \
+kubectl -n kafka scale deployment/orders-db --replicas=1 && \
+  kubectl -n kafka rollout status deployment/orders-db --timeout=180s && \
+  kubectl -n kafka annotate kafkaconnector orders-source \
+    strimzi.io/connector-offsets=list --overwrite && \
+  bash wait-annotation.sh strimzi.io/connector-offsets && \
+  bash inspect.sh source-offsets && \
+  bash inspect.sh slot && \
+  bash check-restart.sh && \
   bash data/apply-sql.sh data/after-outage.sql && \
   bash check-restart.sh && \
   kubectl -n kafka annotate kafkaconnector orders-source \
-    strimzi.io/restart-task="0" --overwrite
-bash wait-annotation.sh strimzi.io/restart-task
-bash wait-connector-state.sh RUNNING
-bash inspect.sh records 8 1
-bash inspect.sh slot
-kubectl -n kafka annotate kafkaconnector orders-source \
-  strimzi.io/connector-offsets=list --overwrite
-bash wait-annotation.sh strimzi.io/connector-offsets
-bash inspect.sh source-offsets
-bash verify-records.sh
+    strimzi.io/restart-task="0" --overwrite && \
+  bash wait-annotation.sh strimzi.io/restart-task && \
+  bash wait-connector-state.sh RUNNING && \
+  bash inspect.sh records 8 1 && \
+  bash inspect.sh slot && \
+  kubectl -n kafka annotate kafkaconnector orders-source \
+    strimzi.io/connector-offsets=list --overwrite && \
+  bash wait-annotation.sh strimzi.io/connector-offsets && \
+  bash inspect.sh source-offsets && \
+  bash verify-records.sh
 ```
 <!-- snippet:end ch14-input-09 -->
+
+검사가 `STOP`으로 끝나면 DB와 CDC 기록을 보존한 채 불일치를 조사한다. 두 번째 검사에서
+멈췄다면 주문 1008은 이미 커밋된 상태다. 원인을 해결하고 태스크 0이 여전히 `FAILED`이면
+복구 블록을 처음부터 다시 실행한다. 기존 주문의 상태가 `CREATED`이고 금액이 `96000`이면
+그 행을 사용하고, 값이 다르면 오류로 중단한다. 재시작 주석을 제출한 뒤 관찰 단계에서
+실패했다면 주석과 커넥터 상태를 조회한 뒤 남은 관찰을 이어 간다.
 
 마지막 `verify-records.sh`는 끝 위치 9와 오프셋 0~8의 주문 ID·연산·`amount` 포함 여부를
 모두 대조한다. 이어 source offset의 `lsn_commit`과 슬롯 `confirmed_flush_lsn`이 최종
 수렴 조회에서 일치하는지 확인한다. 이 두 값이 모든 시점에 항상 같다는 뜻은 아니다.
 
-같은 INSERT 파일을 다시 실행하면 기본 키가 겹친다. 전체 순서를 반복하려면 환경을
-정리하고 새로 시작한다.
+전체 실습을 반복하려면 환경을 정리하고 새로 시작한다.
 
 ## 정리
 

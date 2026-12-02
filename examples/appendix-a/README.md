@@ -51,6 +51,7 @@ source "$HOME/.local/share/strimzi-book/env.sh"
 장별 준비 명령 전에 확인한다. 빠진 도구는 아래 표에서 해당 장에 필요한 것만 설치한다.
 8장의 송수신 검증에는 `shasum`이, 9장의 준비·검증에는 `base64`·`shasum`·`mktemp`가 필요하다.
 10장의 이동 관찰에는 Python 3.8~3.14의 표준 라이브러리만 사용한다.
+17장의 이전 계획 계산에는 호스트의 Python 3과 표준 라이브러리만 필요하다.
 
 | 도구 | macOS (Homebrew) | Ubuntu·WSL2 Ubuntu |
 |---|---|---|
@@ -61,6 +62,10 @@ source "$HOME/.local/share/strimzi-book/env.sh"
 | shasum | `command -v shasum`으로 확인 | `sudo apt-get install libdigest-sha-perl` |
 
 Ubuntu에서 패키지 목록을 갱신하려면 `sudo apt-get update`를 사용한다.
+macOS에서 Homebrew의 Python 3.14를 설치했는데 다른 `python3`가 선택되면 현재 셸에서
+`export PATH="$(brew --prefix python@3.14)/libexec/bin:$PATH"`를 실행한다.
+이전 패키지에서 `python3` 링크가 `bin` 아래에 있다면 `libexec/bin` 대신 `bin`을 지정한다.
+`command -v python3`과 `python3 --version`으로 선택된 경로와 버전을 확인한다.
 
 - [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)
 - [kubectl 설치](https://kubernetes.io/docs/tasks/tools/)
@@ -96,8 +101,9 @@ WSL 배포판을 재시작하지는 않는다. 설치 후 로컬 서비스는 `s
 - [WSL systemd 안내](https://learn.microsoft.com/ko-kr/windows/wsl/systemd)
 
 macOS에서는 [Homebrew·Colima 명령](commands-macos.sh)을 사용한다. macOS ARM64에서 공통 CLI를
-격리 경로에 설치하고 기존 Colima 엔진 연결을 확인했다. 이 결과는 Homebrew·Colima의
-신규 설치 검증을 뜻하지 않는다. Ubuntu Docker 설치와 WSL2 실행도 수행하지 않았다.
+격리 경로에 설치하고 기존 Colima 엔진 연결을 확인했다. WSL2 Ubuntu에서 전 장을
+실행한 기록은 Strimzi 1.2.0 기준이다. 1.3.1의 주요 실습은 macOS ARM64의 Colima에서
+다시 확인했다. Homebrew·Colima·Ubuntu Docker 신규 설치와 WSL2 설치 절차는 미검증이다.
 
 ## 명령 참조 파일
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from fractions import Fraction
@@ -49,9 +50,18 @@ def positive_integer(data: dict[str, object], name: str) -> int:
 
 
 def main() -> int:
-    input_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("case-input.json")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input_path", nargs="?", type=Path, default=Path(__file__).with_name("case-input.json"))
+    parser.add_argument("--replication-capacity", help="Override planned replication capacity in MiB/s.")
+    args = parser.parse_args()
     try:
-        data = json.loads(input_path.read_text(encoding="utf-8"))
+        data = json.loads(args.input_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return reject("case input must be a JSON object")
+        if args.replication_capacity is not None:
+            data["planned_replication_capacity_mib_per_second"] = args.replication_capacity
+        data.setdefault("source_write_stability_seconds", 120)
+        data.setdefault("source_write_stability_starts_after_stop_seconds", 0)
         for name in (
             "partitions",
             "source_brokers",
@@ -79,6 +89,7 @@ def main() -> int:
             "target_effective_request_processing_mib_per_second",
             "upstream_pending_retention_seconds",
             "upstream_drain_goal_seconds",
+            "source_write_stability_seconds",
         ):
             if number(data, name) <= 0:
                 raise ValueError(f"{name} must be greater than zero")
@@ -91,6 +102,7 @@ def main() -> int:
             "largest_partition_initial_gib",
             "largest_partition_ingress_mib_per_second",
             "maximum_residual_lag_mib_at_write_stop",
+            "source_write_stability_starts_after_stop_seconds",
             "position_and_data_verification_seconds",
             "client_route_switch_seconds",
             "first_service_confirmation_seconds",
@@ -104,7 +116,7 @@ def main() -> int:
         ):
             if number(data, name) < 0:
                 raise ValueError(f"{name} must be zero or greater")
-    except (KeyError, ValueError, json.JSONDecodeError, OSError) as error:
+    except (KeyError, ValueError, ZeroDivisionError, OSError) as error:
         return reject(str(error))
 
     gib_to_mib = 1024
@@ -155,7 +167,10 @@ def main() -> int:
             f"{calculated_final_work} != {final_validation_and_route_seconds}"
         )
     final_drain_seconds = residual_lag_mib / capacity
-    calculated_planned_stop = final_drain_seconds + final_validation_and_route_seconds
+    stability_seconds = number(data, "source_write_stability_seconds")
+    stability_start_seconds = number(data, "source_write_stability_starts_after_stop_seconds")
+    stability_end_seconds = stability_start_seconds + stability_seconds
+    calculated_planned_stop = max(final_drain_seconds, stability_end_seconds) + final_validation_and_route_seconds
     planned_stop = number(data, "planned_write_stop_seconds")
     maximum_stop = number(data, "maximum_write_unavailable_seconds")
     if maximum_stop <= final_validation_and_route_seconds:
@@ -192,7 +207,8 @@ def main() -> int:
     pending_drain_seconds = (
         maximum_pending_body_mib / request_net_drain if request_net_drain > 0 else None
     )
-    minimum_capacity_for_stop = residual_lag_mib / (maximum_stop - final_validation_and_route_seconds)
+    latest_drain_and_stability_end = maximum_stop - final_validation_and_route_seconds
+    minimum_capacity_for_stop = residual_lag_mib / latest_drain_and_stability_end
     source_baseline_egress = number(data, "source_baseline_egress_mib_per_second")
     target_baseline_ingress = number(data, "target_baseline_ingress_mib_per_second")
     required_source_egress = source_baseline_egress + capacity
@@ -203,6 +219,7 @@ def main() -> int:
 
     print(f"case_id={data['case_id']}")
     print("unit_basis=1 GiB = 1024 MiB; rates are compressed leader-log bytes per second")
+    print("timing_basis=the write-stop plan budgets until both producer and shipping confirmations; compare the actual SLA clocks separately")
     print(f"target_to_source_stored_byte_ratio={decimal(target_byte_ratio)}")
     print(f"maximum_occupancy_fraction={decimal(occupancy_limit)}")
     print(f"backlog={backlog_mib} MiB ({data['initial_logical_backlog_gib']} GiB logical)")
@@ -227,6 +244,9 @@ def main() -> int:
     print("kafka_accepted_ingress_during_write_stop=0 MiB")
     print(f"maximum_residual_lag_at_write_stop={residual_lag_mib} MiB")
     print(f"final_drain={duration(final_drain_seconds)}")
+    print(f"source_write_stability_window={duration(stability_seconds)}")
+    print(f"source_write_stability_starts_after_stop={duration(stability_start_seconds)}")
+    print(f"source_write_stability_ends_after_stop={duration(stability_end_seconds)}")
     print(f"position_and_data_verification={duration(position_and_data_seconds)}")
     print(f"client_route_switch={duration(route_switch_seconds)}")
     print(f"first_service_confirmation={duration(service_confirmation_seconds)}")
@@ -234,6 +254,7 @@ def main() -> int:
     print(f"planned_write_stop_budget={duration(planned_stop)}")
     print(f"calculated_write_stop={duration(calculated_planned_stop)}")
     print(f"maximum_write_unavailable={duration(maximum_stop)}")
+    print(f"latest_drain_and_stability_end={duration(latest_drain_and_stability_end)}")
     print(f"minimum_capacity_for_maximum_write_unavailable={decimal(minimum_capacity_for_stop, 7)} MiB/s")
     print(f"required_source_egress={decimal(required_source_egress)} MiB/s")
     print(f"required_target_ingress={decimal(required_target_ingress)} MiB/s")
@@ -278,7 +299,8 @@ def main() -> int:
         gate(
             "WRITE_STOP",
             calculated_planned_stop == planned_stop and planned_stop <= maximum_stop,
-            f"drain {duration(final_drain_seconds)} + final work {duration(final_validation_and_route_seconds)} "
+            f"max(drain {duration(final_drain_seconds)}, stability ends at {duration(stability_end_seconds)}) "
+            f"+ final work {duration(final_validation_and_route_seconds)} "
             f"= calculated {duration(calculated_planned_stop)}; "
             f"plan budget {duration(planned_stop)}; allowed {duration(maximum_stop)}",
         ),
@@ -331,7 +353,7 @@ def main() -> int:
     ]
     print(f"ARITHMETIC={'PASS' if all(checks) else 'HOLD'}")
     print("MIGRATION_DECISION=HOLD_UNTIL_REHEARSAL")
-    print("reason=network, authentication, sustained replication and request-processing capacity, durable pending requests, uncertain-ACK ledger reconciliation, record equality, inactive-group offset, and business event_id deduplication remain runtime gates")
+    print("reason=source write fence and stability, network, authentication, sustained replication and request-processing capacity, durable pending requests, uncertain-ACK ledger reconciliation, record equality, inactive-group offset, first expected event and durable idempotent business effect remain runtime gates")
     return 0 if all(checks) else 1
 
 

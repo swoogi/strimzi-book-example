@@ -4,7 +4,7 @@ set -Eeuo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
 stop() {
-  echo "STOP: $1 Do not insert or restart the task; preserve the database and CDC state for investigation." >&2
+  echo "STOP: $1 Preserve the database and CDC state for investigation." >&2
   exit 1
 }
 

@@ -28,6 +28,8 @@
   "source_allocated_physical_gib": 2100,
   "target_allocated_physical_gib": 2100,
   "maximum_residual_lag_mib_at_write_stop": 3072,
+  "source_write_stability_seconds": 120,
+  "source_write_stability_starts_after_stop_seconds": 0,
   "position_and_data_verification_seconds": 90,
   "client_route_switch_seconds": 60,
   "first_service_confirmation_seconds": 30,

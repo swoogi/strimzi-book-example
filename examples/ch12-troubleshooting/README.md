@@ -11,8 +11,7 @@
 - Strimzi 1.3.1, Apache Kafka 4.3.1, `metadataVersion: 4.3-IV0`
 - kind 0.33.0, Kubernetes 1.36.4 고정 노드 이미지
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
-- 이전 1.3.0 검증 환경: macOS의 Colima, CPU 4개, 메모리 약 8GiB
-- 기존 1.2.0 검증 환경도 macOS Colima를 사용했다
+- 1.3.1 전체 실습 검증 환경: macOS ARM64의 Colima, CPU 4개, 메모리 약 8GiB
 - `docker`, `kind`, `kubectl`, `jq`, Bash, `awk`, `comm`, `cmp`, `grep`,
   `head`, `tr`, `wc`, `mktemp`
 
@@ -136,14 +135,29 @@ bash verify-recovery.sh rbac-during rbac-recovered
 
 ## 사례 B: 컨테이너가 시작되기 전에 배치가 막힐 때
 
-다음 명령은 장애 재현 준비로 `diagnostic` 노드 풀에 required node affinity를 적용한다.
-실행 뒤 첫 증상은 “기존 두 Kafka Pod와 작은 주문 전달은 유지되지만 새 diagnostic Pod
-하나는 Pending”이다. 실제 Pod spec과 scheduler 증거가 같은 배치 조건을 가리키는지
-확인한다.
+`diagnostic` Pod의 UID를 기록한 뒤 해당 노드 풀에 required node affinity를 적용한다.
+`wait-pending.sh`는 이름이 같고 UID가 달라진 Pod가 `Pending`이고 `PodScheduled=False`,
+`reason=Unschedulable`일 때까지 기다린다. 시간이 초과되거나 조회가 실패하면 대기 출력과
+현재 Pod 상태를 확인한다.
 
 ```bash
-kubectl -n kafka apply -f changes/node-pool-unschedulable.yaml
-kubectl -n kafka get pods -l strimzi.io/name=commerce-kafka-kafka -o wide
+before_uid=$(kubectl -n kafka get pod commerce-kafka-diagnostic-2 \
+  -o jsonpath='{.metadata.uid}') && \
+  test -n "$before_uid" && \
+  kubectl -n kafka apply -f changes/node-pool-unschedulable.yaml && \
+  bash wait-pending.sh "$before_uid"
+```
+
+대기가 성공하면 “기존 두 Kafka Pod와 작은 주문 전달은 유지되지만 새 diagnostic Pod
+하나는 Pending”이라는 증상을 조사한다. 대기 출력의 새 UID와 대상 Pod의 UID를 대조한 뒤
+실제 Pod spec과 scheduler 증거가 같은 배치 조건을 가리키는지 확인한다.
+
+```bash
+kubectl -n kafka get pod commerce-kafka-diagnostic-2 -o json | jq \
+  '{uid:.metadata.uid,phase:.status.phase,nodeName:.spec.nodeName,
+    conditions:.status.conditions,containerStatuses:.status.containerStatuses}'
+kubectl -n kafka describe pod commerce-kafka-diagnostic-2
+kubectl get node strimzi-ch12-troubleshooting-control-plane --show-labels
 bash verify-pending.sh
 bash verify-recovery.sh rbac-recovered pending
 ```
@@ -173,8 +187,9 @@ bash verify-recovery.sh pending placement-recovered
 
 대기 중이던 같은 Pod UID가 해당 노드에 배치되고 Kafka Pod 3개가 Ready가 되어야 한다.
 `orders`는 복제 계수 2와 minISR 1이다. 이 실행에서는 복제 할당 `2,0` 중 브로커 2가
-빠지고 ISR `0`이 남아 새 이벤트가 전달됐다. 이것은 단일 kind 노드 장애의 가용성
-결과가 아니다.
+빠지고 ISR `0`이 남아 새 이벤트가 전달됐다. 브로커 0이 일시 중단되면 파티션의 읽기와
+쓰기가 멈출 수 있다. 브로커가 복제본을 보존한 상태로 다시 기동하면 서비스를 재개할 수
+있다. 이 복제본을 영구적으로 잃으면 브로커 2에 복제되지 않은 레코드가 유실될 수 있다.
 
 ## 사례 D: Pod가 배치됐지만 컨테이너가 반복 재시작할 때
 
@@ -253,18 +268,18 @@ KafkaTopic의 현재 generation을 Topic Operator가 관찰했고 `Ready=True`�
 EndpointSlice가 비었거나 메타데이터 조회가 실패하면 크기 비교로 건너뛰지 않고 접속 경로를
 조사한다. 인증·권한 오류가 나타나도 같은 토픽 정책 문제로 묶지 않는다.
 다음 단발 전송은 자동 재시도하지 않으며 stdout·stderr,
-페이로드와 전후 오프셋을 `.state/large-rejected`에 보존한다.
+페이로드와 전후 오프셋을 `.state/large-rejected`에 보존한다. `||`로 전송 명령의
+종료 상태를 받아 1일 때 이후 검증을 실행한다.
 
 ```bash
-set +e
-bash send-large-order.sh diagnostic-priority-000001 rejected
-rejected_exit=$?
-set -e
+rejected_exit=0
+bash send-large-order.sh diagnostic-priority-000001 rejected || rejected_exit=$?
 echo "rejected_exit=$rejected_exit"
-before=$(awk -F= '$1=="before_offset" {print $2}' \
-  .state/large-rejected/result.txt)
-bash verify-large-message.sh diagnostic-priority-000001 "$before" 0
-bash verify-recovery.sh oom-recovered message-limit-active
+test "$rejected_exit" -eq 1 && \
+  before=$(awk -F= '$1=="before_offset" {print $2}' \
+    .state/large-rejected/result.txt) && \
+  bash verify-large-message.sh diagnostic-priority-000001 "$before" 0 && \
+  bash verify-recovery.sh oom-recovered message-limit-active
 ```
 
 완료된 실패 관찰은 `RecordTooLargeException`, 종료 상태 1, offset 변화 0, 해당 ID 0건을

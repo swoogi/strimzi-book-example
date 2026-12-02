@@ -30,7 +30,7 @@ before=$(k exec kafka-client -- /opt/kafka/bin/kafka-get-offsets.sh \
   --bootstrap-server "$BOOTSTRAP" --topic priority-orders | \
   awk -F: '$1=="priority-orders" && $2==0 {print $3}')
 printf 'event_id=%s payload_bytes=%s before_offset=%s\n' "$event_id" "$payload_bytes" "$before"
-set +e
+producer_exit=0
 k exec -i kafka-client -- /opt/kafka/bin/kafka-console-producer.sh \
   --bootstrap-server "$BOOTSTRAP" --topic priority-orders --sync \
   --command-property acks=all --command-property retries=0 \
@@ -39,9 +39,7 @@ k exec -i kafka-client -- /opt/kafka/bin/kafka-console-producer.sh \
   --command-property request.timeout.ms=5000 \
   --command-property delivery.timeout.ms=7000 \
   --command-property max.block.ms=5000 <"$payload_file" \
-  >"$result_dir/producer.stdout" 2>"$result_dir/producer.stderr"
-producer_exit=$?
-set -e
+  >"$result_dir/producer.stdout" 2>"$result_dir/producer.stderr" || producer_exit=$?
 cat "$result_dir/producer.stdout"
 cat "$result_dir/producer.stderr" >&2
 after=$(k exec kafka-client -- /opt/kafka/bin/kafka-get-offsets.sh \

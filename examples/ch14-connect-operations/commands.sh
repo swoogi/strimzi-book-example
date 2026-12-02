@@ -102,32 +102,35 @@ bash inspect.sh status
 kubectl -n kafka delete -f manifests/connector-missing.yaml
 # end::ch14-input-08[]
 
+# tag::ch14-outage-observe[]
+kubectl -n kafka scale deployment/orders-db --replicas=0 && \
+  kubectl -n kafka wait kafkaconnector/orders-source \
+    --for=condition=NotReady --timeout=300s && \
+  bash inspect.sh status
+# end::ch14-outage-observe[]
+
 # tag::ch14-input-09[]
-kubectl -n kafka scale deployment/orders-db --replicas=0
-kubectl -n kafka wait kafkaconnector/orders-source \
-  --for=condition=NotReady --timeout=300s
-bash inspect.sh status
-kubectl -n kafka scale deployment/orders-db --replicas=1
-kubectl -n kafka rollout status deployment/orders-db --timeout=180s
-kubectl -n kafka annotate kafkaconnector orders-source \
-  strimzi.io/connector-offsets=list --overwrite
-bash wait-annotation.sh strimzi.io/connector-offsets
-bash inspect.sh source-offsets
-bash inspect.sh slot
-bash check-restart.sh && \
+kubectl -n kafka scale deployment/orders-db --replicas=1 && \
+  kubectl -n kafka rollout status deployment/orders-db --timeout=180s && \
+  kubectl -n kafka annotate kafkaconnector orders-source \
+    strimzi.io/connector-offsets=list --overwrite && \
+  bash wait-annotation.sh strimzi.io/connector-offsets && \
+  bash inspect.sh source-offsets && \
+  bash inspect.sh slot && \
+  bash check-restart.sh && \
   bash data/apply-sql.sh data/after-outage.sql && \
   bash check-restart.sh && \
   kubectl -n kafka annotate kafkaconnector orders-source \
-    strimzi.io/restart-task="0" --overwrite
-bash wait-annotation.sh strimzi.io/restart-task
-bash wait-connector-state.sh RUNNING
-bash inspect.sh records 8 1
-bash inspect.sh slot
-kubectl -n kafka annotate kafkaconnector orders-source \
-  strimzi.io/connector-offsets=list --overwrite
-bash wait-annotation.sh strimzi.io/connector-offsets
-bash inspect.sh source-offsets
-bash verify-records.sh
+    strimzi.io/restart-task="0" --overwrite && \
+  bash wait-annotation.sh strimzi.io/restart-task && \
+  bash wait-connector-state.sh RUNNING && \
+  bash inspect.sh records 8 1 && \
+  bash inspect.sh slot && \
+  kubectl -n kafka annotate kafkaconnector orders-source \
+    strimzi.io/connector-offsets=list --overwrite && \
+  bash wait-annotation.sh strimzi.io/connector-offsets && \
+  bash inspect.sh source-offsets && \
+  bash verify-records.sh
 # end::ch14-input-09[]
 
 # tag::ch14-input-10[]
