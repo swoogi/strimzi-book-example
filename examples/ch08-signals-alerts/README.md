@@ -7,7 +7,9 @@
 
 - kind 0.33.0·Kubernetes 1.36.4·Strimzi 1.3.1·Kafka 4.3.1·Prometheus 3.13.1을 사용한다.
 - Bash, Docker, kind, kubectl, jq, awk, cmp, shasum이 필요하다. macOS Colima ARM64의
-  4 CPU·약 8GiB에서 검증하며 WSL2 별도 실행은 하지 않는다.
+  4 CPU·약 8GiB에서 검증했다. [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서는
+  다른 실습과 동시에 실행할 때 Grafana가 300초 안에 준비되지 않았다. 이 장만 다시 실행해
+  경보의 발화와 해제까지 확인했다.
 - 클러스터는 `strimzi-ch08-signals-alerts`, 컨텍스트는 `kind-strimzi-ch08-signals-alerts`,
   연결 파일은 이 디렉터리의 `.kubeconfig`다. 기존 같은 이름·연결 파일을 덮어쓰지 않는다.
 - 준비는 컨트롤러 1개·브로커 2개, RF2·파티션 1개의 빈 `orders`·`healthcheck`,

@@ -13,7 +13,8 @@
 - Docker CLI와 실행 중인 Linux 컨테이너 환경, Bash가 필요하다.
 - 노드·Kafka·Operator 이미지를 내려받을 네트워크 연결이 필요하다.
 - macOS Colima ARM64, Docker VM 4 CPU·약 8GiB에서 실행했다. 최소 요구량을 뜻하지 않는다.
-  Windows는 WSL2 터미널에서 실행하며, WSL2에서는 별도 실행하지 않았다.
+  Windows는 WSL2 터미널에서 실행한다. [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서도
+  Kafka 배포와 메시지 송수신을 확인했다.
 - 클러스터는 `strimzi-ch01-first`, 컨텍스트는 `kind-strimzi-ch01-first`,
   연결 파일은 이 디렉터리의 `.kubeconfig`, 네임스페이스는 `kafka`다.
 - 시작 상태는 실행 중인 Docker다. 이전 장의 클러스터·데이터를 사용하지 않는다.

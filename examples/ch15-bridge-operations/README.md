@@ -19,8 +19,8 @@ HTTP 클라이언트가 Bridge 프로세스에 주문 이벤트 전송을 요청
   사용한다. `bridge-client`는 `orders`
   읽기·쓰기와 `delivery-http-group` 읽기만 허용한다.
 - `kafka-observer`는 토픽 끝 위치와 그룹 커밋 위치를 읽는 CLI 전용 사용자다.
-- Bridge 서비스는 ClusterIP다. 호스트에서는 `127.0.0.1:18080` 포트 포워딩으로만
-  접근한다. Bridge 1.2.1 앞에 인증이 필요한 환경에서는 별도 게이트웨이가 HTTP 호출자
+- Bridge 서비스는 ClusterIP다. 호스트에서는 기본적으로 `127.0.0.1:18080`에 포트
+  포워딩을 열어 접근한다. Bridge 1.2.1 앞에 인증이 필요한 환경에서는 별도 게이트웨이가 HTTP 호출자
   인증을 맡는다.
 - `spec.consumer.timeoutSeconds`를 생략해 비활성 소비 인스턴스 자동 삭제의 기본값
   `-1`을 사용한다. 실습에서는 인스턴스를 명시적으로 삭제한다.
@@ -140,10 +140,15 @@ kubectl -n kafka exec kafka-client -- \
 cd examples/ch15-bridge-operations
 export KUBECONFIG="$PWD/.kubeconfig"
 kubectl config use-context kind-strimzi-ch15
-kubectl -n kafka port-forward service/orders-http-bridge-service \
-  18080:8080
+kubectl -n kafka port-forward --address 127.0.0.1 \
+  service/orders-http-bridge-service 18080:8080
 ```
 <!-- snippet:end ch15-input-03 -->
+
+별도 터미널에 `Forwarding from 127.0.0.1:18080 -> 8080`이 표시되면 원래 터미널로
+돌아간다. 로컬 포트가 이미 사용 중이면 포트 포워딩이 실패한다. 이 경우
+`18080:8080`의 왼쪽 값을 빈 포트(예: `28080`)로 바꾸고, 아래 `BRIDGE_URL`에도
+같은 포트를 사용한다.
 
 원래 터미널에서 HTTP 200과 `bridge_version=1.2.1`을 확인한다. 이 응답은 Bridge
 프로세스가 HTTP 요청에 응답한 결과다. `KafkaBridge`의 `Ready=True`나 Pod 준비 조건만으로
