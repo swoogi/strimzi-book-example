@@ -13,17 +13,17 @@ kind get clusters
 
 # tag::ch01-first-input-02[]
 export KUBECONFIG="$PWD/.kubeconfig"
-test ! -e "$KUBECONFIG" && \
+test ! -e "$KUBECONFIG" && test ! -L "$KUBECONFIG" &&
   kind create cluster --name strimzi-ch01-first --config kind.yaml \
-    --kubeconfig "$KUBECONFIG" --wait 180s
-kubectl config use-context kind-strimzi-ch01-first
-kubectl get nodes
-kubectl get storageclass
+    --kubeconfig "$KUBECONFIG" --wait 180s &&
+  kubectl config use-context kind-strimzi-ch01-first &&
+  kubectl get nodes &&
+  kubectl get storageclass
 # end::ch01-first-input-02[]
 
 # tag::ch01-first-input-03[]
-kubectl create namespace kafka
-kubectl -n kafka create \
+kubectl --context kind-strimzi-ch01-first create namespace kafka
+kubectl --context kind-strimzi-ch01-first -n kafka create \
   -f ../common/strimzi-1.3.1/operator.yaml
 kubectl -n kafka rollout status \
   deployment/strimzi-cluster-operator --timeout=300s
@@ -31,7 +31,8 @@ kubectl -n kafka get deployments
 # end::ch01-first-input-03[]
 
 # tag::ch01-first-input-04[]
-kubectl -n kafka apply -f manifests/kafka.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/kafka.yaml
 kubectl -n kafka wait kafka/first-kafka --for=condition=Ready --timeout=600s
 # end::ch01-first-input-04[]
 
@@ -41,12 +42,14 @@ kubectl -n kafka describe pod first-kafka-dual-role-0
 # end::ch01-first-input-13[]
 
 # tag::ch01-first-input-05[]
-kubectl -n kafka apply -f manifests/topic.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/topic.yaml
 kubectl -n kafka wait kafkatopic/orders --for=condition=Ready --timeout=180s
 # end::ch01-first-input-05[]
 
 # tag::ch01-first-input-06[]
-kubectl -n kafka apply -f manifests/client.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/client.yaml
 kubectl -n kafka wait pod/kafka-client --for=condition=Ready --timeout=180s
 kubectl -n kafka exec kafka-client -- \
   /opt/kafka/bin/kafka-topics.sh \

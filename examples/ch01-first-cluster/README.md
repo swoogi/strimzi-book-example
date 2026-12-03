@@ -45,17 +45,17 @@ kind get clusters
 <!-- snippet:start ch01-first-input-02 -->
 ```bash
 export KUBECONFIG="$PWD/.kubeconfig"
-test ! -e "$KUBECONFIG" && \
+test ! -e "$KUBECONFIG" && test ! -L "$KUBECONFIG" &&
   kind create cluster --name strimzi-ch01-first --config kind.yaml \
-    --kubeconfig "$KUBECONFIG" --wait 180s
-kubectl config use-context kind-strimzi-ch01-first
-kubectl get nodes
-kubectl get storageclass
+    --kubeconfig "$KUBECONFIG" --wait 180s &&
+  kubectl config use-context kind-strimzi-ch01-first &&
+  kubectl get nodes &&
+  kubectl get storageclass
 ```
 <!-- snippet:end ch01-first-input-02 -->
 
-노드가 `Ready`이고 기본 StorageClass가 있는지 확인한다. 전용 연결 파일을 지정하고
-컨텍스트를 선택한 이후에는 같은 터미널에서 `--context`를 반복하지 않는다.
+노드가 `Ready`이고 기본 StorageClass가 있는지 확인한다. 리소스를 생성하거나 적용할 때는
+실습 컨텍스트를 명시한다. 같은 터미널에서 조회할 때는 앞서 선택한 컨텍스트를 사용한다.
 다른 터미널에서는 이 디렉터리로 이동해 연결 파일 지정과 컨텍스트 선택을 다시 한다.
 
 ## 2. Operator 설치
@@ -66,8 +66,8 @@ Deployment의 준비된 복제본 수가 `1/1`인지 확인한다. 이 단계에
 
 <!-- snippet:start ch01-first-input-03 -->
 ```bash
-kubectl create namespace kafka
-kubectl -n kafka create \
+kubectl --context kind-strimzi-ch01-first create namespace kafka
+kubectl --context kind-strimzi-ch01-first -n kafka create \
   -f ../common/strimzi-1.3.1/operator.yaml
 kubectl -n kafka rollout status \
   deployment/strimzi-cluster-operator --timeout=300s
@@ -84,7 +84,8 @@ Pod의 실행과 PVC의 `Bound`, 부트스트랩 Service를 확인한다.
 
 <!-- snippet:start ch01-first-input-04 -->
 ```bash
-kubectl -n kafka apply -f manifests/kafka.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/kafka.yaml
 kubectl -n kafka wait kafka/first-kafka --for=condition=Ready --timeout=600s
 ```
 <!-- snippet:end ch01-first-input-04 -->
@@ -102,7 +103,8 @@ Topic Operator가 실제 Kafka 토픽에 반영할 때까지 기다린다.
 
 <!-- snippet:start ch01-first-input-05 -->
 ```bash
-kubectl -n kafka apply -f manifests/topic.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/topic.yaml
 kubectl -n kafka wait kafkatopic/orders --for=condition=Ready --timeout=180s
 ```
 <!-- snippet:end ch01-first-input-05 -->
@@ -114,7 +116,8 @@ CLI를 실행할 클라이언트 Pod를 만든다. 토픽 조회 결과의 파�
 
 <!-- snippet:start ch01-first-input-06 -->
 ```bash
-kubectl -n kafka apply -f manifests/client.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/client.yaml
 kubectl -n kafka wait pod/kafka-client --for=condition=Ready --timeout=180s
 kubectl -n kafka exec kafka-client -- \
   /opt/kafka/bin/kafka-topics.sh \

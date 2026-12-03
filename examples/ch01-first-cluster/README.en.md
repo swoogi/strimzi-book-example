@@ -45,17 +45,17 @@ kubeconfig before deciding whether it can be removed.
 <!-- snippet:start ch01-first-input-02 -->
 ```bash
 export KUBECONFIG="$PWD/.kubeconfig"
-test ! -e "$KUBECONFIG" && \
+test ! -e "$KUBECONFIG" && test ! -L "$KUBECONFIG" &&
   kind create cluster --name strimzi-ch01-first --config kind.yaml \
-    --kubeconfig "$KUBECONFIG" --wait 180s
-kubectl config use-context kind-strimzi-ch01-first
-kubectl get nodes
-kubectl get storageclass
+    --kubeconfig "$KUBECONFIG" --wait 180s &&
+  kubectl config use-context kind-strimzi-ch01-first &&
+  kubectl get nodes &&
+  kubectl get storageclass
 ```
 <!-- snippet:end ch01-first-input-02 -->
 
-Check that the node is `Ready` and that a default StorageClass exists. The remaining commands
-use the selected context. If you open a new terminal, return to this chapter directory, export
+Check that the node is `Ready` and that a default StorageClass exists. Commands that create or apply resources name the lab context explicitly.
+Queries use the context selected in this terminal. If you open a new terminal, return to this chapter directory, export
 `KUBECONFIG` again, and select the lab context.
 
 ## 2. Install the Operator
@@ -66,8 +66,8 @@ next step.
 
 <!-- snippet:start ch01-first-input-03 -->
 ```bash
-kubectl create namespace kafka
-kubectl -n kafka create \
+kubectl --context kind-strimzi-ch01-first create namespace kafka
+kubectl --context kind-strimzi-ch01-first -n kafka create \
   -f ../common/strimzi-1.3.1/operator.yaml
 kubectl -n kafka rollout status \
   deployment/strimzi-cluster-operator --timeout=300s
@@ -82,7 +82,8 @@ Operator to report `Ready=True` on the Kafka resource.
 
 <!-- snippet:start ch01-first-input-04 -->
 ```bash
-kubectl -n kafka apply -f manifests/kafka.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/kafka.yaml
 kubectl -n kafka wait kafka/first-kafka --for=condition=Ready --timeout=600s
 ```
 <!-- snippet:end ch01-first-input-04 -->
@@ -101,7 +102,8 @@ the topic in Kafka.
 
 <!-- snippet:start ch01-first-input-05 -->
 ```bash
-kubectl -n kafka apply -f manifests/topic.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/topic.yaml
 kubectl -n kafka wait kafkatopic/orders --for=condition=Ready --timeout=180s
 ```
 <!-- snippet:end ch01-first-input-05 -->
@@ -114,7 +116,8 @@ factor of one. Broker 0 should appear as the leader, the sole replica, and the i
 
 <!-- snippet:start ch01-first-input-06 -->
 ```bash
-kubectl -n kafka apply -f manifests/client.yaml
+kubectl --context kind-strimzi-ch01-first -n kafka apply \
+  -f manifests/client.yaml
 kubectl -n kafka wait pod/kafka-client --for=condition=Ready --timeout=180s
 kubectl -n kafka exec kafka-client -- \
   /opt/kafka/bin/kafka-topics.sh \

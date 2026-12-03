@@ -92,7 +92,7 @@ context, and permissions. A failed installation can leave packages or settings i
 the error before retrying.
 
 Log out and back in, or open a shell with the updated group using `newgrp docker`. Check
-`docker info` in that shell. Use `systemctl status docker --no-pager` and `id -nG` to inspect
+`docker info` in that shell. Stay in it for the labs and run `exit` when you finish. Use `systemctl status docker --no-pager` and `id -nG` to inspect
 the service and your group membership. The same checks apply inside Ubuntu on WSL2.
 
 - [Docker Engine installation on Ubuntu](https://docs.docker.com/engine/install/ubuntu/)

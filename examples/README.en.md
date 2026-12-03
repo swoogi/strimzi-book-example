@@ -11,13 +11,13 @@ the links for Chapters 2–18 currently open the Korean guides.
 | 1 | [Deploy your first Kafka cluster](ch01-first-cluster/README.en.md) |
 | 2 | [Understand how the Operator reconciles resources](ch02-operator-model/README.md) |
 | 3 | [Design node pools and storage](ch03-cluster-design/README.md) |
-| 4 | [Configure listeners and client connections](ch04-client-listeners/README.md) |
+| 4 | [Configure listeners and client connections](ch04-client-listeners/README.md) · [Host client setup and troubleshooting in English](ch04-client-listeners/README.en.md) |
 | 5 | [Manage topics and data policies](ch05-topic-management/README.md) |
 | 6 | [Configure Kafka users and access controls](ch06-users-security/README.md) |
 | 7 | [Collect metrics and monitor Kafka](ch07-metrics-monitoring/README.md) |
 | 8 | [Interpret signals and configure alerts](ch08-signals-alerts/README.md) |
 | 9 | [Change configuration and perform routine maintenance](ch09-maintenance/README.md) |
-| 10 | [Scale brokers and rebalance partitions](ch10-capacity-rebalancing/README.md) |
+| 10 | [Scale brokers and rebalance partitions](ch10-capacity-rebalancing/README.md) · [Verify a refreshed proposal in English](ch10-capacity-rebalancing/README.en.md) |
 | 11 | [Upgrade Strimzi and Kafka](ch11-upgrades/README.md) |
 | 12 | [Diagnose Operator and Kafka failures](ch12-troubleshooting/README.md) |
 | 13 | [Recover from storage failures](ch13-storage-recovery/README.md) |
