@@ -1,5 +1,7 @@
 # Strimzi 책 실습 예제
 
+[English](README.en.md)
+
 Kubernetes에서 Strimzi로 Apache Kafka를 설치하고 운영하는 책의 1~18장 예제입니다.
 실습 기준은 Strimzi 1.3.1, Apache Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4입니다.
 

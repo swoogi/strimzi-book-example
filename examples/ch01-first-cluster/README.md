@@ -1,5 +1,7 @@
 # 1장 Strimzi로 첫 Kafka 실행하기
 
+[English](README.en.md)
+
 새 kind Kubernetes 클러스터에 Strimzi Cluster Operator를 설치하고 Kafka 클러스터
 1개와 토픽을 구성한다. 메시지 3건을 전송해 수신한 내용과 입력을 대조한 뒤 실습 환경을
 정리한다.
