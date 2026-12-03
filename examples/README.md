@@ -1,5 +1,7 @@
 # 장별 실습
 
+[English](README.en.md)
+
 각 장의 README에 준비 조건, 실행 순서, 정리 방법이 있다. 11장은 Strimzi 1.1.0과 Kafka 4.2.0에서 Strimzi 1.3.1과 Kafka 4.3.1로 업그레이드한다. 15장은 HTTP Bridge 1.2.1을 사용한다.
 
 | 장 | 실습 |
