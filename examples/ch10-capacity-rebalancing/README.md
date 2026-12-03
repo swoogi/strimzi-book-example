@@ -121,15 +121,16 @@ annotation이 먼저 사라져도 이전
 `ProposalReady`와 세션이 잠시 남을 수 있으므로 새 세션과 현재 세대까지 함께 기다린다.
 
 ```bash
-proposal_evidence="$PWD/results/proposals/manual-$(date +%Y%m%dT%H%M%S)"
-bash refresh-proposal.sh prepare "$proposal_evidence"
-old_session=$(cat "$proposal_evidence/old-session.txt")
-kubectl -n kafka annotate kafkarebalance add-broker-3 \
-  strimzi.io/rebalance=refresh --overwrite
-bash wait-refreshed.sh "$old_session"
-bash refresh-proposal.sh verify "$proposal_evidence"
-bash inspect.sh proposal add-broker-3
-bash inspect.sh replicas
+proposal_evidence="$PWD/results/proposals/manual-$(date +%Y%m%dT%H%M%S)" &&
+  bash refresh-proposal.sh prepare "$proposal_evidence" &&
+  read -r old_session < "$proposal_evidence/old-session.txt" &&
+  test -n "$old_session" &&
+  kubectl -n kafka annotate kafkarebalance add-broker-3 \
+    strimzi.io/rebalance=refresh --overwrite &&
+  bash wait-refreshed.sh "$old_session" &&
+  bash refresh-proposal.sh verify "$proposal_evidence" &&
+  bash inspect.sh proposal add-broker-3 &&
+  bash inspect.sh replicas
 ```
 
 세션 ID는 새 제안을 식별한다. 값이 바뀐 사실만으로 제안 내용이 유의미하게 달라졌다고

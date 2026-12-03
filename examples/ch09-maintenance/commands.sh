@@ -21,8 +21,8 @@ kubectl -n kafka apply -f changes/kafka-retention-scan.yaml
 bash verify-paused.sh before-pause
 # end::ch09m-input-02[]
 # tag::ch09m-input-03[]
-kubectl -n kafka annotate kafka commerce-kafka \
-  strimzi.io/pause-reconciliation-
+kubectl annotate kafka commerce-kafka \
+  strimzi.io/pause-reconciliation- -n kafka
 bash verify-resumed.sh before-pause
 # end::ch09m-input-03[]
 

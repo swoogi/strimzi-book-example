@@ -48,8 +48,9 @@ diagnose() {
 trap diagnose ERR
 
 echo '[2] Creating the managed host Python client environment.'
-python3 -m venv "$HOST_CLIENT_DIR"
+mkdir -m 700 "$HOST_CLIENT_DIR"
 printf '%s\n' 'strimzi-book ch04 managed host client' > "$HOST_CLIENT_DIR/.ch04-managed"
+python3 -m venv "$HOST_CLIENT_DIR"
 quiet "$HOST_PYTHON" -m pip install --disable-pip-version-check --no-cache-dir \
   --require-hashes -r requirements-host-client.txt
 "$HOST_PYTHON" host-client.py runtime

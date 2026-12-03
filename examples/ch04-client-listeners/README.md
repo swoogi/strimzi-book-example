@@ -171,6 +171,10 @@ bash verify-host-to-internal.sh data/recovered-orders.txt
 
 ## 실패 조사와 정리
 
+이전 버전에서 가상환경 설치가 중단되어 `.host-client-venv`의 소유 표식이 없다면
+경로와 내용을 먼저 확인한다. 해당 실습에서 만든 디렉터리임을 확인했으면 사용하지
+않는 이름으로 옮겨 보관한 뒤 준비를 다시 실행한다.
+
 Kafka 변경 대기가 실패하면 `kubectl -n kafka get kafka commerce-kafka -o yaml`,
 `kubectl -n kafka get pod,service`, `kubectl -n kafka get events`를 확인한다. 호스트
 접속이 실패하면 Service의 NodePort, `inspect-external.sh`의 MetadataResponse,
