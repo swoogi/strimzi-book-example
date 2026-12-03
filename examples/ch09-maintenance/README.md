@@ -82,8 +82,8 @@ pause는 Kafka 리소스 전체의 조정을 멈춘다. 오래 유지하면 인�
 
 <!-- snippet:start ch09m-input-03 -->
 ```bash
-kubectl -n kafka annotate kafka commerce-kafka \
-  strimzi.io/pause-reconciliation-
+kubectl annotate kafka commerce-kafka \
+  strimzi.io/pause-reconciliation- -n kafka
 bash verify-resumed.sh before-pause
 ```
 <!-- snippet:end ch09m-input-03 -->

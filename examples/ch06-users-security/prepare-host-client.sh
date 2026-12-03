@@ -21,8 +21,9 @@ done
 
 echo '[1] Creating the chapter-owned host Python environment (Python 3.8-3.14).'
 umask 077
-python3 -m venv .host-client-venv
+mkdir -m 700 .host-client-venv
 printf '%s\n' 'strimzi-book ch06 managed host client' > .host-client-venv/.ch06-managed
+python3 -m venv .host-client-venv
 echo '[2] Installing the fixed kafka-python 3.0.2 wheel into that environment.'
 .host-client-venv/bin/python -m pip install --disable-pip-version-check --no-cache-dir \
   --require-hashes -r ../ch04-client-listeners/requirements-host-client.txt
