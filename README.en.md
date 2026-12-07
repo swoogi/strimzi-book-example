@@ -5,6 +5,8 @@
 Use the labs in Chapters 1–18 to deploy and operate Apache Kafka on Kubernetes with Strimzi.
 This edition uses Strimzi 1.3.1, Apache Kafka 4.3.1, kind 0.33.0, and Kubernetes 1.36.4.
 
+[Operating Apache Kafka® with Strimzi™ on Leanpub](https://leanpub.com/strimzikafka)
+
 ```bash
 git clone https://github.com/swoogi/strimzi-book-example.git
 cd strimzi-book-example
