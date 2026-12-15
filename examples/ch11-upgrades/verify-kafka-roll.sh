@@ -7,7 +7,7 @@ previous=${2:?Usage: bash verify-kafka-roll.sh PHASE PREVIOUS_PHASE KAFKA METADA
 expected_kafka=${3:?Usage: bash verify-kafka-roll.sh PHASE PREVIOUS_PHASE KAFKA METADATA}
 expected_metadata=${4:?Usage: bash verify-kafka-roll.sh PHASE PREVIOUS_PHASE KAFKA METADATA}
 
-bash record-state.sh "$phase" 1.3.1 "$expected_kafka" "$expected_metadata"
+bash record-state.sh "$phase" 1.4.0 "$expected_kafka" "$expected_metadata"
 old_uids=$(cut -f2 ".state/$previous-pods.tsv" | sort)
 new_uids=$(cut -f2 ".state/$phase-pods.tsv" | sort)
 overlap=$(comm -12 <(printf '%s\n' "$old_uids") <(printf '%s\n' "$new_uids") | wc -l | tr -d ' ')

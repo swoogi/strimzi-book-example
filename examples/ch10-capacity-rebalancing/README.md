@@ -9,10 +9,9 @@ Cruise Control을 직접 활성화하고 브로커 3번을 추가한 뒤 제안�
 - 예제 저장소 전체와 Docker·kind·kubectl·Bash, Python 3.8~3.14를 준비한다.
   Python은 이동 관찰에 표준 라이브러리만 사용한다. [설치 안내](../appendix-a/README.md)와
   [장별 도구 확인](../appendix-a/README.md#장별-추가-도구)을 따른다.
-- Strimzi 1.3.1, Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4, Prometheus 3.13.1을 사용한다.
+- Strimzi 1.4.0, Kafka 4.4.0, kind 0.33.0, Kubernetes 1.36.4, Prometheus 3.13.1을 사용한다.
 - 스크립트는 macOS 기본 Bash 3.2에서 사용할 수 있는 문법을 사용한다. macOS ARM64
-  Colima 4 CPU·약 8GiB와 [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서
-  브로커 추가·제거와 축소 후 송수신을 확인했다.
+  실습 환경은 Colima 4 CPU·약 8GiB다. Windows에서는 WSL2 터미널을 사용한다.
 - kind 클러스터는 `strimzi-ch10-capacity`, 컨텍스트는 `kind-strimzi-ch10-capacity`,
   네임스페이스는 `kafka`이며 이 디렉터리의 `.kubeconfig`로 격리한다.
 - 단일 kind 노드에서 컨트롤러 ID 2, 기존 브로커 ID 0·1, 추가 브로커 ID 3을 사용한다.
@@ -59,7 +58,11 @@ bash traffic.sh load
 ```
 
 `Kafka` 리소스의 observedGeneration이 현재 세대와 같고 `Ready=True`이며 Cruise
-Control Pod도 준비된 뒤 부하를 넣는다.
+Control Pod도 준비된 뒤 부하를 넣는다. `wait-kafka.sh`는 해당 Pod의 이미지가
+`quay.io/strimzi/kafka:1.4.0-kafka-4.4.0`인지, 서버 파일이 `cruise-control-3.1.0.jar`인지
+대조한다. 일치하지 않으면 다음 명령을 실행하기 전에 Operator의 이미지 설정을 확인한다.
+목표 위반에 따른 자동 재배치(`imbalance`)는 Early Access 기능이므로 이 실습에서는
+사용하지 않고 각 제안을 직접 승인한다.
 `Load verified`는 전송 명령 종료만 뜻하지 않는다. 시작·종료 오프셋 합계가 0과 20,000이고
 차이가 20,000인지 확인한 결과다. 중단되면 일부 레코드가 남을 수 있으므로 같은 클러스터에서
 자동 재전송하지 말고 진단 후 정리하여 새로 시작한다.

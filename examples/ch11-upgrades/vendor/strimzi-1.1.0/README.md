@@ -1,8 +1,9 @@
 # Strimzi 1.1.0 실습 설치 파일
 
 `operator.yaml`은 Strimzi 1.1.0 공식 Cluster Operator 설치 YAML을 바탕으로 한다.
-11장의 출발 Operator와 CRD를 설치한다. 업그레이드 단계에서 이 리소스를 교체한다.
-[목표 버전 설치 파일](../../../common/strimzi-1.3.1/README.md)
+이 파일은 이전 판의 11장 실습을 위해 보관한다. 이번 판의 11장에서는
+[Strimzi 1.3.1](../../../common/strimzi-1.3.1/README.md)을 설치한 뒤
+[1.4.0](../../../common/strimzi-1.4.0/README.md)으로 올린다.
 
 - 원본: [Strimzi 1.1.0 설치 YAML](https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.1.0/strimzi-cluster-operator-1.1.0.yaml)
 - 체크섬과 변경 목록: [SOURCE.json](SOURCE.json)

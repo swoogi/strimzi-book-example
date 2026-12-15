@@ -51,6 +51,7 @@ while :; do
   sleep 5
 done
 
+bash verify-collection.sh "$expected_lag"
 bash wait-alert.sh DeliveryLag "$expected_alert"
 under_replicated=$(bash query-value.sh \
   'sum(kafka_server_replicamanager_underreplicatedpartitions)')

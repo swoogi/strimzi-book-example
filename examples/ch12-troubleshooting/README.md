@@ -8,10 +8,10 @@
 
 ## 실행 조건과 시작 상태
 
-- Strimzi 1.3.1, Apache Kafka 4.3.1, `metadataVersion: 4.3-IV0`
+- Strimzi 1.4.0, Apache Kafka 4.4.0, `metadataVersion: 4.4-IV2`
 - kind 0.33.0, Kubernetes 1.36.4 고정 노드 이미지
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
-- 1.3.1 전체 실습 검증 환경: macOS ARM64의 Colima, CPU 4개, 메모리 약 8GiB
+- macOS ARM64의 Colima 구성 예시로 CPU 4개와 메모리 약 8GiB를 사용한다.
 - `docker`, `kind`, `kubectl`, `jq`, Bash, `awk`, `comm`, `cmp`, `grep`,
   `head`, `tr`, `wc`, `mktemp`
 

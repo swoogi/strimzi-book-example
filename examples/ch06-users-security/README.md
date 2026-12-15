@@ -7,10 +7,10 @@ KafkaUser를 실제 클라이언트 설정에 연결한다. 정상 송수신을 
 
 ## 실행 조건과 시작 상태
 
-- Strimzi 1.3.1, Apache Kafka 4.3.1
+- Strimzi 1.4.0, Apache Kafka 4.4.0
 - kind v0.33.0, Kubernetes v1.36.4 고정 노드 이미지
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
-- 기존 1.2.0 macOS 검증 환경: Colima, CPU 4개, 메모리 약 8GiB
+- macOS ARM64에서 Colima에 CPU 4개와 메모리 8GiB를 할당해 검증했다.
 - `docker`, `kind`, `kubectl`, Bash, `mktemp`; 호스트 접속 단계에서 Python 3.8~3.14와 `venv`·`pip`
 
 전용 클러스터 이름은 `strimzi-ch06-users-security`, 컨텍스트는
@@ -72,7 +72,7 @@ kubectl config use-context kind-strimzi-ch06-users-security
    offset이 유지돼야 한다.
 
 `order-writer`는 `enable.idempotence=true`인 프로듀서로 실행하며 literal `orders`
-`Write`만으로 Kafka 4.3.1의 동기 전송을 확인한다. ACL 거부를 토픽 작업에서 분명히
+`Write`만으로 Kafka 4.4.0의 동기 전송을 확인한다. ACL 거부를 토픽 작업에서 분명히
 관찰하려고 reader의 일회성 프로듀서 설정에만 idempotence를 끈다. 이 설정을 운영
 프로듀서의 일반 권장값으로 사용하지 않는다.
 

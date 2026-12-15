@@ -6,8 +6,8 @@ metadata:
 spec:
   kafka:
 # end::ch07m-kafka-header[]
-    version: 4.3.1
-    metadataVersion: 4.3-IV0
+    version: 4.4.0
+    metadataVersion: 4.4-IV2
     listeners:
       - name: plain
         port: 9092
@@ -29,17 +29,18 @@ spec:
       min.insync.replicas: 1
       auto.create.topics.enable: false
 # tag::ch07m-kafka-exporter[]
-  kafkaExporter:
+  extraMetrics:
+    prometheusEndpoint: {}
     topicRegex: orders
     groupRegex: delivery
-    showAllOffsets: true
+    collectionIntervalMs: 30000
 # end::ch07m-kafka-exporter[]
     resources:
       requests:
         cpu: 100m
-        memory: 128Mi
-      limits:
         memory: 256Mi
+      limits:
+        memory: 512Mi
   entityOperator:
     topicOperator: {}
     userOperator: {}

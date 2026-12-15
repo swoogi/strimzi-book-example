@@ -58,12 +58,12 @@ quiet kind create cluster --name "$CLUSTER" --config kind.yaml \
 require_lab
 quiet kubectl --context "$CONTEXT" wait node --all --for=condition=Ready --timeout=180s
 
-echo '[3] Installing Strimzi 1.3.1 and waiting for the Cluster Operator (timeout: 300s).'
+echo '[3] Installing Strimzi 1.4.0 and waiting for the Cluster Operator (timeout: 300s).'
 quiet kubectl --context "$CONTEXT" create namespace "$NAMESPACE"
-quiet k create -f ../common/strimzi-1.3.1/operator.yaml
+quiet k create -f ../common/strimzi-1.4.0/operator.yaml
 quiet k rollout status deployment/strimzi-cluster-operator --timeout=300s
 
-echo '[4] Creating the Kafka 4.3.1 KRaft baseline (timeout: 600s).'
+echo '[4] Creating the Kafka 4.4.0 KRaft baseline (timeout: 600s).'
 quiet k apply -f manifests/node-pool.yaml -f manifests/kafka.yaml
 quiet k wait kafka/$KAFKA_CLUSTER --for=condition=Ready --timeout=600s
 quiet k wait pod -l strimzi.io/name=$KAFKA_CLUSTER-kafka --for=condition=Ready --timeout=300s

@@ -7,7 +7,7 @@ NodePort를 사용한다. 정상 주소, 잘못된 브로커 광고 포트, 복�
 ## 준비 조건과 시작 상태
 
 저장소 루트에서 `kind`, `kubectl`, Docker, Python 3.8~3.14를 사용할 수 있어야 한다. 기준
-버전은 Strimzi 1.3.1, Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4다. 호스트
+버전은 Strimzi 1.4.0, Kafka 4.4.0, kind 0.33.0, Kubernetes 1.36.4다. 호스트
 클라이언트는 별도 Docker 컨테이너가 아니라 이 명령을 실행한 호스트의 Python
 프로세스다. `prepare.sh`가 장 전용 가상환경을 만들고 Kafka 4.3과 Python 3.14까지
 시험된 [`kafka-python 3.0.2`](https://github.com/dpkp/kafka-python/blob/3.0.2/docs/compatibility.rst)를
@@ -191,7 +191,7 @@ Kafka 변경 대기가 실패하면 `kubectl -n kafka get kafka commerce-kafka -
 정리 스크립트가 전용 kind 클러스터를 삭제하므로 Kafka 클러스터 리소스와 PVC에
 저장된 파일도 사라진다.
 
-macOS ARM64 Colima에서 Python 3.14.6과 `kafka-python 3.0.2`로 실행했다.
+이전 Kafka 4.3.1 실습은 macOS ARM64 Colima에서 Python 3.14.6과 `kafka-python 3.0.2`로 실행했다.
 [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서는 Python 3.14.4와
 `kafka-python 3.0.2`로 WSL2 터미널의 `127.0.0.1`을 통해 접속, 송수신, 실패 후 복구를 확인했다.
 

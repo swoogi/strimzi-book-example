@@ -12,18 +12,16 @@ PostgreSQL에서는 계정·암호와 복제·테이블 권한을 확인한다. 
 - Docker, kind, kubectl, openssl이 필요하다. macOS 검증 환경은 Colima이다.
   준비 스크립트의 DB 암호 생성에 필요한 `openssl version`을 먼저 확인한다. 없으면
   [부록 A의 장별 추가 도구](../appendix-a/README.md#장별-추가-도구)를 따른다.
-- Strimzi 1.3.1, Kafka 4.3.1, kind 노드 Kubernetes 1.36.4를 사용한다.
-- Debezium PostgreSQL 3.3.1.Final과 PostgreSQL 17.6을 사용한다.
+- Strimzi 1.4.0, Kafka 4.4.0, kind 노드 Kubernetes 1.36.4를 사용한다.
+- Debezium PostgreSQL 3.7.1.Final과 PostgreSQL 17.6을 사용한다.
 - 단일 kind 노드에 컨트롤러·브로커·Connect 워커·PostgreSQL을 각각 하나씩 실행한다.
-  1.3.1 전체 실습은 macOS ARM64 Colima의 CPU 4개·메모리 약 8GiB에서 검증했다.
+  macOS ARM64의 Colima 구성 예시로 CPU 4개와 메모리 약 8GiB를 사용한다.
 - `strimzi-ch14` 클러스터, `kafka` 네임스페이스, 전용 `.kubeconfig`,
   `strimzi-ch14-registry`와 호스트 포트 `127.0.0.1:15014`를 사용한다.
 - 공식 Strimzi Connect Build를 실습한다. 빌드 Pod는 버전과 SHA-512를 고정한 공식
   Debezium 플러그인 아카이브를 받아 전용 로컬 레지스트리에 이미지를 저장한다.
-  Strimzi 1.3.1에서는 Buildah가 이 기능의 정식 빌더이며 Kaniko는 제거됐다.
-
-1.3.1에서 Buildah 이미지 빌드와 Debezium 플러그인 인식, CDC, 커넥터 수명주기,
-DB 장애 복구와 재시도를 확인했다. 본문의 일부 출력값은 1.2.0과 1.3.0에서 관찰했다.
+  Strimzi 1.4.0은 Buildah로 이미지를 빌드한다. UBI9-micro 기반 워커에서
+  `bash inspect.sh plugins`로 Java 25와 Debezium 플러그인 버전을 대조한다.
 
 사전 빌드 이미지를 쓰는 환경에서는 같은 Strimzi 기본 이미지와 플러그인 디렉터리,
 실행 사용자, 다운로드 URL과 체크섬을 보존해야 한다. 레지스트리의 TLS 신뢰와 push/pull
@@ -118,8 +116,8 @@ metadata:
   name: commerce-kafka
 spec:
   kafka:
-    version: 4.3.1
-    metadataVersion: 4.3-IV0
+    version: 4.4.0
+    metadataVersion: 4.4-IV2
     listeners:
       - name: scram
         port: 9093
@@ -187,6 +185,10 @@ PostgreSQL 커넥터 클래스가 있어야 워커 이미지가 플러그인을 
 선언의 URL은 Debezium 버전을, SHA-512는 내려받은 플러그인 아카이브의
 무결성을 고정한다. YAML의 줄 끝 `\`는 긴 문자열을 공백 없이 이어 쓴다.
 
+Kafka 4.4.0에서 이전 판의 Debezium 3.3.1.Final을 쓰면 플러그인 목록에 클래스가
+보여도 [태스크가 `Sanitizer`를 찾지 못해 실패한다](https://github.com/debezium/dbz/issues/2555).
+빌드한 이미지에 3.7.1.Final이 들어 있는지 확인하고 커넥터와 태스크 상태를 각각 확인한다.
+
 `config.providers: env`와 `EnvVarConfigProvider`는 커넥터의
 `${env:DB_PASSWORD}` 참조를 해석한다. 워커 환경 변수는 `orders-db-auth` Secret의
 `replication-password` 키에서 가져온다. Secret을 바꾸면 실행 중인 워커 환경 변수는
@@ -202,7 +204,7 @@ metadata:
   annotations:
     strimzi.io/use-connector-resources: "true"
 spec:
-  version: 4.3.1
+  version: 4.4.0
   replicas: 1
   bootstrapServers: commerce-kafka-kafka-bootstrap:9093
   groupId: orders-connect
@@ -235,18 +237,18 @@ spec:
   build:
     output:
       type: docker
-      image: strimzi-ch14-registry:5000/orders-connect:dbz-3.3.1
+      image: strimzi-ch14-registry:5000/orders-connect:dbz-3.7.1
       additionalPushOptions: ["--tls-verify=false"]
     plugins:
       - name: debezium-postgres
         artifacts:
           - type: tgz
             url: "https://repo.maven.apache.org/maven2/io/debezium/\
-              debezium-connector-postgres/3.3.1.Final/\
-              debezium-connector-postgres-3.3.1.Final-plugin.tar.gz"
-            sha512sum: "dfd89312151c44911be58ec0cf39937587d9364171fabfd1d\
-              248aa160f2fdc966317186dacbd8874ffc3a1d024992c760cce04ac5273eb11b\
-              84b8f15d16b4c15"
+              debezium-connector-postgres/3.7.1.Final/\
+              debezium-connector-postgres-3.7.1.Final-plugin.tar.gz"
+            sha512sum: "d118c8eb994153c9cb687ee9071d09d07b5a03aafc03f5d89\
+              8bd8ffa86ba801342be30723736f8d2803ae4a708a33295335f54d9f1af99d8c\
+              348461579a85868"
   template:
     connectContainer:
       env:

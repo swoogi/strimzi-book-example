@@ -8,7 +8,7 @@ Kafka 리소스가 Ready가 된 사실만으로 끝내지 않는다. 장애 전 
 
 ## 실행 조건과 저장소 선택
 
-- Strimzi 1.3.1, Apache Kafka 4.3.1, `metadataVersion: 4.3-IV0`
+- Strimzi 1.4.0, Apache Kafka 4.4.0, `metadataVersion: 4.4-IV2`
 - kind 0.33.0, Kubernetes 1.36.4 고정 노드 이미지
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
 - `docker`, `kind`, `kubectl`, `jq`, Bash
@@ -46,7 +46,7 @@ kubectl config use-context kind-strimzi-ch13-storage-recovery
 ```
 <!-- snippet:end ch13-input-01 -->
 
-준비 단계는 독립 파일시스템과 정적 PV의 연결, 빈 `orders` 토픽, 비노출 replacement
+준비 단계는 `Kafka.status`의 Operator·Kafka·메타데이터 버전, 독립 파일시스템과 정적 PV의 연결, 빈 `orders` 토픽, 비노출 replacement
 파일시스템을 확인한다. 준비가 성공한 뒤에만 다음 단계를 진행한다.
 
 ## 공간 부족을 복구하고 주문 범위를 대조하기
@@ -225,7 +225,7 @@ Ready만으로 복구를 통과시키지 않는다.
 남은 복제본은 현재 클러스터 안에서 접근 가능한 레코드를 다시 동기화하는 수단이다.
 백업은 정한 시점의 상태를 별도로 보관하고 복원하는 수단이며, 보존 기간이 지난 데이터나
 삭제한 토픽을 복제만으로 되돌릴 수는 없다. 보존 PV에서 클러스터 전체를 복구해야 한다면
-[Strimzi의 PV 기반 복구 절차](https://strimzi.io/docs/operators/1.3.1/full/deploying#proc-cluster-recovery-volume-str)의
+[Strimzi의 PV 기반 복구 절차](https://strimzi.io/docs/operators/1.4.0/full/deploying#proc-cluster-recovery-volume-str)의
 원래 리소스·식별 정보 전제를 확인한다. PV의 `spec.claimRef`와 PVC의
 `spec.volumeName`을 정확히 대응시키고, 원래 cluster ID·선언·인증 자료를 함께 보존해야
 한다. 이 실습은 그 전체 복구를 실행하거나 검증하지 않는다.

@@ -11,12 +11,11 @@
 도구 설치·연결 점검은 [부록 A](../appendix-a/README.md),
 전체 설명은 책 1장을 따른다.
 
-- 기준 버전: kind 0.33.0, Kubernetes·kubectl 1.36.4, Strimzi 1.3.1, Kafka 4.3.1.
+- 기준 버전: kind 0.33.0, Kubernetes·kubectl 1.36.4, Strimzi 1.4.0, Kafka 4.4.0.
 - Docker CLI와 실행 중인 Linux 컨테이너 환경, Bash가 필요하다.
 - 노드·Kafka·Operator 이미지를 내려받을 네트워크 연결이 필요하다.
-- macOS Colima ARM64, Docker VM 4 CPU·약 8GiB에서 실행했다. 최소 요구량을 뜻하지 않는다.
-  Windows는 WSL2 터미널에서 실행한다. [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서도
-  Kafka 배포와 메시지 송수신을 확인했다.
+- macOS ARM64의 Colima 설정은 4 CPU·약 8GiB다. 최소 요구량을 뜻하지 않는다.
+  Windows에서는 WSL2의 Ubuntu 터미널을 사용한다.
 - 클러스터는 `strimzi-ch01-first`, 컨텍스트는 `kind-strimzi-ch01-first`,
   연결 파일은 이 디렉터리의 `.kubeconfig`, 네임스페이스는 `kafka`다.
 - 시작 상태는 실행 중인 Docker다. 이전 장의 클러스터·데이터를 사용하지 않는다.
@@ -68,7 +67,7 @@ Deployment의 준비된 복제본 수가 `1/1`인지 확인한다. 이 단계에
 ```bash
 kubectl --context kind-strimzi-ch01-first create namespace kafka
 kubectl --context kind-strimzi-ch01-first -n kafka create \
-  -f ../common/strimzi-1.3.1/operator.yaml
+  -f ../common/strimzi-1.4.0/operator.yaml
 kubectl -n kafka rollout status \
   deployment/strimzi-cluster-operator --timeout=300s
 kubectl -n kafka get deployments

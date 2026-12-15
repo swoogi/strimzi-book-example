@@ -62,7 +62,7 @@ quiet kubectl --context "$context" create namespace outside
 
 echo '[4] Installing Strimzi in strimzi-system to watch kafka (Operator timeout: 300s).'
 sed 's/namespace: kafka/namespace: strimzi-system/g' \
-  ../common/strimzi-1.3.1/operator.yaml |
+  ../common/strimzi-1.4.0/operator.yaml |
   quiet kubectl --context "$context" create -n strimzi-system -f -
 quiet kubectl --context "$context" apply -f manifests/operator-watch-kafka-rbac.yaml
 quiet kubectl --context "$context" -n strimzi-system set env \

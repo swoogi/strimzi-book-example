@@ -60,7 +60,7 @@ quiet kubectl --context "$CONTEXT" create namespace "$NAMESPACE"
 bash setup-storage.sh
 
 echo '[3] Installing Strimzi and creating separate three-node controller and broker pools.'
-quiet k create -f ../common/strimzi-1.3.1/operator.yaml
+quiet k create -f ../common/strimzi-1.4.0/operator.yaml
 quiet k rollout status deployment/strimzi-cluster-operator --timeout=300s
 quiet k apply -f manifests/controllers.yaml -f manifests/brokers.yaml \
   -f manifests/kafka.yaml -f manifests/client.yaml
@@ -70,7 +70,11 @@ quiet k apply -f manifests/topic.yaml -f manifests/probe-topic.yaml
 quiet k wait kafkatopic/"$TOPIC" kafkatopic/storage-failure-probe \
   --for=condition=Ready --timeout=180s
 
-echo '[4] Verifying exact PVC-to-PV bindings, an empty topic, and an unused replacement filesystem.'
+echo '[4] Verifying deployed versions, PVC bindings, the empty topic, and the spare filesystem.'
+versions=$(k get kafka "$KAFKA_CLUSTER" \
+  -o jsonpath='{.status.operatorLastSuccessfulVersion}{" "}{.status.kafkaVersion}{" "}{.status.kafkaMetadataVersion}')
+printf 'Operator, Kafka, and metadata versions: %s\n' "$versions"
+[[ "$versions" == '1.4.0 4.4.0 4.4-IV2' ]]
 for id in 0 1 2; do
   pvc="data-0-commerce-kafka-controllers-$id"
   pv=$(k get pvc "$pvc" -o jsonpath='{.spec.volumeName}')

@@ -7,10 +7,10 @@
 
 ## 실행 조건
 
-- Strimzi 1.3.1, Apache Kafka 4.3.1
+- Strimzi 1.4.0, Apache Kafka 4.4.0
 - kind v0.33.0, Kubernetes v1.36.4 고정 노드 이미지
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
-- macOS 검증 환경: Colima, CPU 4개, 메모리 약 8GiB
+- macOS 실습 환경: Colima, CPU 4개, 메모리 약 8GiB
 - `docker`, `kind`, `kubectl`, Bash, `mktemp`
 
 전용 클러스터 이름은 `strimzi-ch05-topic-management`, 컨텍스트는

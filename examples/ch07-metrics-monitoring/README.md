@@ -6,18 +6,14 @@
 
 ## 실행 조건과 시작 상태
 
-- Strimzi 1.3.1, Apache Kafka 4.3.1
+- Strimzi 1.4.0, Apache Kafka 4.4.0, 메타데이터 `4.4-IV2`
 - kind 0.33.0, Kubernetes 1.36.4 고정 노드 이미지
 - Prometheus 3.13.1, kube-state-metrics 2.20.0, Grafana 13.2.1
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
-- 1.3.1 macOS 검증 환경: Colima, CPU 4개, 메모리 약 8GiB
-- 기존 1.2.0 검증 환경도 macOS Colima를 사용했다
+- macOS 환경 예시: Colima, CPU 4개, 메모리 약 8GiB
 - `docker`, `kind`, `kubectl`, Bash, `jq`
 
-Strimzi 1.3.1에서 Kafka Exporter 1.11.0과 Prometheus·Grafana proxy API,
-lag 및 두 브로커 PVC의 `df` 대조와 브라우저 Grafana 패널 표시를
-확인했다. 정확한 파일시스템
-수치는 API·`df`로 판정하고 화면의 사람이 읽기 쉬운 단위는 표시 결과로 확인했다.
+Kafka CLI의 lag를 Prometheus와 Grafana 데이터 소스에서 조회한 값과 대조한다. 두 브로커 PVC의 정확한 파일시스템 수치는 API와 `df`로 확인한다.
 
 `jq`는 Prometheus와 Grafana의 JSON 응답이 성공인지, 벡터 표본이 하나인지 확인하는 데
 사용한다. `jq --version`으로 먼저 확인하고 OS별 설치는
@@ -35,7 +31,7 @@ lag 및 두 브로커 PVC의 `df` 대조와 브라우저 Grafana 패널 표시�
 Kubernetes 노드이므로 호스트 장애 가용성을 검증하는 환경은 아니다.
 
 `prepare.sh`는 Kafka, 빈 `orders` 토픽, CLI Pod와 세 개의 전용 local PV까지만 만든다.
-Kafka JMX 메트릭, Kafka Exporter, Prometheus, Grafana, 모니터링용 입력은 만들지 않는다.
+Kafka JMX 메트릭, Extra Metrics, Prometheus, Grafana, 모니터링용 입력은 만들지 않는다.
 
 <!-- snippet:start ch07m-input-01 -->
 ```bash
@@ -53,12 +49,13 @@ kubectl config use-context kind-strimzi-ch07-metrics-monitoring
 ## 실행 순서와 판정값
 
 1. `kafka-metrics` ConfigMap과 `changes/kafka-metrics.yaml`을 적용한다. Kafka는 JMX
-   Prometheus Exporter를 사용한다. Kafka Exporter가 lag 시계열을 만드는 범위는
-   `orders`·`delivery`로 좁히고, 종료된 그룹도 조회하도록 `showAllOffsets: true`를
-   명시한다. Kafka 리소스의 현재 generation과 `observedGeneration`이 같고 `Ready=True`인지
+   Prometheus Exporter를 사용한다. Extra Metrics가 lag 시계열을 만드는 범위는
+   전체 이름이 `orders`·`delivery`인 토픽·그룹으로 좁힌다. `spec.extraMetrics`의
+   `prometheusEndpoint: {}`로 수집 포트를 연다. 메모리 요청량은 256Mi, 상한은 512Mi다.
+   그룹에 활성 멤버가 없어도 커밋이 남아 있으면 lag를 계산한다. Kafka 리소스의 현재 generation과 `observedGeneration`이 같고 `Ready=True`인지
    확인한 뒤 두 브로커의 9404에서 대표 JMX 지표가 실제 노출되는지 확인한다.
 2. `install-monitoring.sh`가 Prometheus, kube-state-metrics, Grafana, 의도적으로 실패하는
-   수집 대상과 local-path 비교 PVC를 만든다. Cluster Operator와 Kafka Exporter의
+   수집 대상과 local-path 비교 PVC를 만든다. Cluster Operator와 Extra Metrics의
    엔드포인트에서 각자 지표 계열이 보이는지 확인한다.
 3. `generate-observation-data.sh`는 한 번만 실행하는 쓰기 단계다. 고유 주문 이벤트 3건을
    입력하고 `delivery` 그룹이 첫 레코드만 소비·커밋한다. 실제 group 상태가 current
@@ -77,7 +74,9 @@ kubectl config use-context kind-strimzi-ch07-metrics-monitoring
    스냅샷과 여섯 값 모두 정확히 일치해야 성공한다. 개별 API와 명령 시간은 별도다.
 7. `verify-grafana.sh`는 Grafana 상태와 대시보드 정의, Prometheus 데이터 소스를
    구조적으로 확인한다. 같은 시각의 브로커 PVC capacity 질의가 Prometheus 직접
-   응답과 Grafana proxy에서 같은 두 시계열인지 비교한다.
+   응답과 Grafana proxy에서 같은 두 시계열인지 비교한다. `verify-collection.sh`로
+   lag 2와 정상 대상 8개도 대조한다. `sova_last_successful_collection_timestamp_seconds`가
+   90초 이내이고 최근 2분간 `sova_collection_failures_total`의 증가량이 0이어야 한다.
 8. 전용 kubeconfig를 선택한 터미널에서 port-forward를 실행하고 브라우저에서
    `http://localhost:3000/d/commerce-kafka-observation`을 연다. 정상 수집 대상 8개,
    의도한 실패 수집 대상의 `up=0`, delivery lag 2, 브로커별 공간·inode 값과 local-path
@@ -90,12 +89,12 @@ kubectl config use-context kind-strimzi-ch07-metrics-monitoring
 
 Kafka 리소스의 `metricsConfig`는 JMX MBean을 Prometheus 이름으로 바꾸는 규칙을 참조한다.
 이 실습은 JMX Prometheus Exporter를 선택한다. Strimzi Metrics Reporter는 같은 Kafka
-리소스에서 선택할 수 있는 다른 방식이며 동시에 설정하지 않는다. Kafka Exporter는
+리소스에서 선택할 수 있는 다른 방식이며 동시에 설정하지 않는다. 1.4.0에서 Reporter의 `allowList`를 변경하면 롤링 업데이트가 일어난다. Extra Metrics는
 브로커 일반 지표를 대신하지 않고, 컨슈머 그룹이 커밋한 오프셋을 바탕으로 lag를
 제공한다.
 
 Prometheus의 `kafka-jmx` job은 `strimzi.io/cluster=commerce-kafka`, 노드 풀
-`brokers|controllers`, 포트 이름 `tcp-prometheus`를 모두 확인한다. Kafka Exporter도
+`brokers|controllers`, 포트 이름 `tcp-prometheus`를 모두 확인한다. Extra Metrics도
 같은 cluster 레이블과 포트 이름을 가질 수 있어 노드 풀 필터가 없으면 중복 수집될 수
 있다. 기존 VM이나 관리형 Kafka에서 사용하던 JMX 규칙과 인스턴스 레이블을 이 Pod
 발견 설정에 그대로 대입하지 않는다.
@@ -121,7 +120,7 @@ static local PV의 1GiB는 Kubernetes에 선언한 용량이다. ext4 파일시�
 | 질의 결과가 빈 vector | 대상 또는 해당 시계열이 없음 | job 설정, metric 이름, PVC 통계 지원 |
 | `up=0` | target은 있으나 scrape 실패 | 주소, 포트, 네트워크, 인증 |
 | JMX gauge가 0 | 수집 성공 뒤 현재 값이 0 | `up=1`, 레이블과 집계 범위 |
-| Kafka lag 시계열 없음 | 커밋한 컨슈머 그룹을 찾지 못함 | 그룹 이름, 커밋, `showAllOffsets` |
+| Kafka lag 시계열 없음 | 커밋한 컨슈머 그룹을 찾지 못함 | 전체 이름 필터, 커밋, 마지막 수집 성공 시각 |
 | PVC 요청은 보이나 volume stats 없음 | 선언 상태와 사용량 계측은 별개 | kubelet endpoint, 드라이버·플러그인 지원 |
 | Grafana `No data` | 0으로 단정할 수 없음 | 동일 PromQL의 Prometheus API 응답 |
 

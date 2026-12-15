@@ -62,12 +62,12 @@ openssl pkcs12 -export -name source-kafka \
 printf 'changeit\n' > "$security_dir/server/keystore.password"
 printf 'changeit\n' > "$security_dir/server/key.password"
 printf 'changeit\n' > "$security_dir/server/truststore.password"
-cp "$security_dir/ca.crt" "$security_dir/server/ca.crt"
-docker run --rm --user "$(id -u):$(id -g)" --entrypoint keytool \
-  -v "$security_dir/server:/work" \
-  "$image" -importcert -noprompt -alias source-ca -file /work/ca.crt \
-  -keystore /work/source.truststore.p12 -storetype PKCS12 -storepass changeit >/dev/null
-rm -f -- "$security_dir/server/ca.crt"
+# Stream only the public CA certificate. The Docker host need not mount the lab directory.
+docker run --rm -i --entrypoint sh "$image" -ec '
+  keytool -importcert -noprompt -alias source-ca -keystore /tmp/source.truststore.p12 \
+    -storetype PKCS12 -storepass changeit >&2
+  cat /tmp/source.truststore.p12
+' < "$security_dir/ca.crt" > "$security_dir/server/source.truststore.p12"
 cp "$security_dir/server/source.truststore.p12" "$security_dir/client.truststore.p12"
 rm -f -- "$security_dir/server/tls.csr" "$security_dir/server/extensions.cnf"
 

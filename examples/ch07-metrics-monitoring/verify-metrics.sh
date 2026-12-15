@@ -7,7 +7,7 @@ require_lab
 
 deadline=$((SECONDS + 180))
 while :; do
-  healthy=$(bash query-value.sh 'count(up{job=~"kafka-jmx|kafka-exporter|strimzi-operator|kube-state-metrics|kubelet|prometheus"} == 1)' 2>/dev/null || true)
+  healthy=$(bash query-value.sh 'count(up{job=~"kafka-jmx|extra-metrics|strimzi-operator|kube-state-metrics|kubelet|prometheus"} == 1)' 2>/dev/null || true)
   lag=$(bash query-value.sh 'sum(kafka_consumergroup_lag{consumergroup="delivery",topic="orders"})' 2>/dev/null || true)
   if [[ "$healthy" == 8 && "$lag" == 2 ]]; then
     break

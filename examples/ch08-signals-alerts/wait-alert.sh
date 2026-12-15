@@ -38,8 +38,8 @@ fi
 case "$alert_name" in
   DeliveryLag) underlying='sum(kafka_consumergroup_lag{consumergroup="delivery",topic="orders"})' ;;
   BrokerPVCFreeSpaceLow) underlying="kubelet_volume_stats_available_bytes{namespace=\"kafka\",$extra_matcher} / kubelet_volume_stats_capacity_bytes{namespace=\"kafka\",$extra_matcher}" ;;
-  KafkaExporterScrapeFailed) underlying='up{job="kafka-exporter"}' ;;
-  KafkaExporterTargetMissing) underlying='absent_over_time(up{job="kafka-exporter"}[1m])' ;;
+  ExtraMetricsScrapeFailed) underlying='up{job="extra-metrics"}' ;;
+  ExtraMetricsTargetMissing) underlying='absent_over_time(up{job="extra-metrics"}[1m])' ;;
   *) underlying= ;;
 esac
 last_state=

@@ -10,17 +10,17 @@ HTTP 클라이언트가 Bridge 프로세스에 주문 이벤트 전송을 요청
 - Docker, kind, kubectl, Bash, curl과 예제 저장소 전체가 필요하다.
   호스트의 `curl --version`을 먼저 확인한다. 없으면
   [부록 A의 장별 추가 도구](../appendix-a/README.md#장별-추가-도구)를 따른다.
-- Strimzi 1.3.1, Kafka 4.3.1, Bridge 1.2.1, kind 0.33.0,
+- Strimzi 1.4.0, Kafka 4.4.0, Bridge 1.3.0, kind 0.33.0,
   Kubernetes 1.36.4를 사용한다.
-- 단일 kind 노드를 사용한다. Strimzi 1.3.1 실습은 macOS ARM64 Colima 4 CPU·약 8GiB에서 검증했으며
-  이 값은 자원 하한이 아니다.
+- 단일 kind 노드를 사용한다. macOS ARM64의 Colima 구성 예시는 CPU 4개와 메모리 약 8GiB다.
+  실제 자원 사용량은 환경에 따라 달라진다.
 - 전용 클러스터 `strimzi-ch15`, 네임스페이스 `kafka`, `.kubeconfig`를 사용한다.
 - Bridge 프로세스 안의 Kafka 클라이언트가 브로커에 연결할 때 TLS와 SCRAM-SHA-512를
   사용한다. `bridge-client`는 `orders`
   읽기·쓰기와 `delivery-http-group` 읽기만 허용한다.
 - `kafka-observer`는 토픽 끝 위치와 그룹 커밋 위치를 읽는 CLI 전용 사용자다.
 - Bridge 서비스는 ClusterIP다. 호스트에서는 기본적으로 `127.0.0.1:18080`에 포트
-  포워딩을 열어 접근한다. Bridge 1.2.1 앞에 인증이 필요한 환경에서는 별도 게이트웨이가 HTTP 호출자
+  포워딩을 열어 접근한다. Bridge 1.3.0 앞에 인증이 필요한 환경에서는 별도 게이트웨이가 HTTP 호출자
   인증을 맡는다.
 - `spec.consumer.timeoutSeconds`를 생략해 비활성 소비 인스턴스 자동 삭제의 기본값
   `-1`을 사용한다. 실습에서는 인스턴스를 명시적으로 삭제한다.
@@ -150,7 +150,7 @@ kubectl -n kafka port-forward --address 127.0.0.1 \
 `18080:8080`의 왼쪽 값을 빈 포트(예: `28080`)로 바꾸고, 아래 `BRIDGE_URL`에도
 같은 포트를 사용한다.
 
-원래 터미널에서 HTTP 200과 `bridge_version=1.2.1`을 확인한다. 이 응답은 Bridge
+원래 터미널에서 HTTP 200과 `bridge_version=1.3.0`을 확인한다. 이 응답은 Bridge
 프로세스가 HTTP 요청에 응답한 결과다. `KafkaBridge`의 `Ready=True`나 Pod 준비 조건만으로
 이 응답과 Kafka 레코드 기록까지 성공했다고 판단하지 않는다.
 
@@ -304,8 +304,8 @@ kubectl -n kafka exec kafka-client -- \
 ## HTTP 요청 오류와 Kafka 오류 구분
 
 지원하지 않는 Content-Type은 Bridge 프로세스가 내부 Kafka 프로듀서에 레코드를 넘기기
-전에 거부한다. 오류 본문을 보기 위해 `curl -f`를 사용하지 않는다. 실제 응답은 HTTP 400과
-`error_code=400`이다.
+전에 거부한다. 오류 본문을 보기 위해 `curl -f`를 사용하지 않는다. 응답에서 HTTP 400과
+`error_code=400`을 확인한다.
 
 <!-- snippet:start ch15-input-12 -->
 ```bash

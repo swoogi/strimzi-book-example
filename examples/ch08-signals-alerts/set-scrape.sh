@@ -35,12 +35,12 @@ restarts_before=$(km get pod "$prometheus_pod" \
 
 case "$mode" in
   fail)
-    sed 's#kafka-exporter.kafka.svc:9404#kafka-exporter.kafka.svc:9405#' \
+    sed 's#extra-metrics.kafka.svc:9404#extra-metrics.kafka.svc:9405#' \
       monitoring/prometheus.yml > "$temporary"
     ;;
   omit)
     awk '
-      /  - job_name: kafka-exporter/ {skip=1; next}
+      /  - job_name: extra-metrics/ {skip=1; next}
       skip && /  - job_name: strimzi-operator/ {skip=0}
       !skip {print}
     ' monitoring/prometheus.yml > "$temporary"
@@ -72,11 +72,11 @@ esac
 
 case "$mode" in
   fail)
-    [[ $(grep -c -- 'kafka-exporter.kafka.svc:9405' "$temporary") -eq 1 &&
-       $(grep -c -- 'kafka-exporter.kafka.svc:9404' "$temporary") -eq 0 ]]
+    [[ $(grep -c -- 'extra-metrics.kafka.svc:9405' "$temporary") -eq 1 &&
+       $(grep -c -- 'extra-metrics.kafka.svc:9404' "$temporary") -eq 0 ]]
     ;;
   omit)
-    [[ $(grep -c -- 'job_name: kafka-exporter' "$temporary") -eq 0 &&
+    [[ $(grep -c -- 'job_name: extra-metrics' "$temporary") -eq 0 &&
        $(grep -c -- 'job_name: strimzi-operator' "$temporary") -eq 1 ]]
     ;;
   drop-used|drop-all)

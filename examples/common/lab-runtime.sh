@@ -4,7 +4,7 @@ set -Eeuo pipefail
 COMMON_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 case "$LAB_DIR" in
   */archive/legacy/examples/*) STRIMZI_OPERATOR_MANIFEST="$COMMON_DIR/strimzi-1.2.0/operator.yaml" ;;
-  *) STRIMZI_OPERATOR_MANIFEST="$COMMON_DIR/strimzi-1.3.1/operator.yaml" ;;
+  *) STRIMZI_OPERATOR_MANIFEST="$COMMON_DIR/strimzi-1.4.0/operator.yaml" ;;
 esac
 cd "$LAB_DIR"
 export KUBECONFIG="$LAB_DIR/.kubeconfig"

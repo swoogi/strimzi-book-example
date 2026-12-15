@@ -44,8 +44,8 @@ spec:
 # tag::ch01-first-kafka-key[]
   kafka:
 # end::ch01-first-kafka-key[]
-    version: 4.3.1
-    metadataVersion: 4.3-IV0
+    version: 4.4.0
+    metadataVersion: 4.4-IV2
     # tag::ch01-first-source-08[]
     listeners:
       - name: plain

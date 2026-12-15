@@ -1,7 +1,7 @@
 # 11장 Strimzi와 Kafka 업그레이드 실습
 
-이 예제는 Strimzi 1.1.0과 Kafka 4.2.0으로 시작해 Strimzi 1.3.1, Kafka 4.3.1,
-KRaft 메타데이터 4.3-IV0 순서로 업그레이드한다. Operator·CRD와 Kafka 바이너리,
+이 예제는 Strimzi 1.3.1과 Kafka 4.3.1로 시작해 Strimzi 1.4.0, Kafka 4.4.0,
+KRaft 메타데이터 4.4-IV2 순서로 업그레이드한다. Operator·CRD와 Kafka 바이너리,
 메타데이터 수준을 별도 단계로 바꾸며 `orders` 토픽의 이벤트가 계속 전송·소비되는지
 확인한다. 지원하지 않는 Kafka 버전을 너무 일찍 선언하는 실패도 전용 클러스터에서
 재현한다. Cluster Operator의 거부 상태와 Kafka Pod의 이름·UID·이미지를 확인한 뒤
@@ -9,22 +9,22 @@ KRaft 메타데이터 4.3-IV0 순서로 업그레이드한다. Operator·CRD와 
 
 ## 실행 조건과 고정한 지원 경로
 
-- 출발: Strimzi 1.1.0, Kafka 4.2.0, `metadataVersion: 4.2-IV1`
-- 목표: Strimzi 1.3.1, Kafka 4.3.1, `metadataVersion: 4.3-IV0`
+- 출발: Strimzi 1.3.1, Kafka 4.3.1, `metadataVersion: 4.3-IV0`
+- 목표: Strimzi 1.4.0, Kafka 4.4.0, `metadataVersion: 4.4-IV2`
 - kind 0.33.0, Kubernetes 1.36.4 고정 노드 이미지
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
-- 1.3.1 검증 환경: macOS의 Colima, CPU 4개, 메모리 약 8GiB
+- 1.4.0 검증 환경: macOS의 Colima, CPU 4개, 메모리 약 8GiB
 - `docker`, `kind`, `kubectl`, `jq`, Bash, `awk`, `comm`, `cmp`, `join`, `mktemp`
 
 준비 전에 `jq --version`을 확인하고, 없으면
 [부록 A의 장별 추가 도구](../appendix-a/README.md#장별-추가-도구)를 따른다.
 
-Strimzi의 [지원 버전 표](https://strimzi.io/downloads/)에서 1.1.0은 Kubernetes 1.30~1.36, 1.3.1은 1.32~1.37에서 시험됐다.
-두 버전 모두 Kafka 4.2.0을 지원하며, 목표 1.3.1은 Kafka 4.3.1도 지원한다. 실습은
-[Strimzi 1.3.1의 업그레이드 순서](https://strimzi.io/docs/operators/1.3.1/deploying#con-upgrade-sequence-str)에
-따라 Operator, Kafka 바이너리, 메타데이터를 차례로 바꾼다. Kafka 4.3의
-[공식 업그레이드 안내](https://kafka.apache.org/43/getting-started/upgrade/)는
-4.3-IV0에 메타데이터 변경이 있어 확정 뒤 4.2로 메타데이터를 내릴 수 없다고 명시한다.
+Strimzi의 [지원 버전 표](https://strimzi.io/downloads/)에서 1.3.1은 Kubernetes 1.32~1.37, 1.4.0은 1.32~1.37에서 시험됐다.
+두 버전 모두 Kafka 4.3.1을 지원하며, 목표 1.4.0은 Kafka 4.4.0도 지원한다. 실습은
+[Strimzi 1.4.0의 업그레이드 순서](https://strimzi.io/docs/operators/1.4.0/full/deploying#con-upgrade-sequence-str)에
+따라 Operator, Kafka 바이너리, 메타데이터를 차례로 바꾼다.
+[Kafka 4.4.0의 메타데이터 정의](https://github.com/apache/kafka/blob/4.4.0/server-common/src/main/java/org/apache/kafka/server/common/MetadataVersion.java#L125-L134)에서
+4.4-IV1과 4.4-IV2는 모두 메타데이터를 변경한다. 4.4-IV2 확정 뒤에는 4.3-IV0으로 돌아갈 수 없다.
 
 전용 클러스터는 `strimzi-ch11-upgrades`, 네임스페이스는 `kafka`, kubeconfig는 이
 디렉터리의 `.kubeconfig`다. broker/controller 겸용 Kafka Pod 3개와 1Gi PVC 3개를
@@ -32,7 +32,7 @@ Strimzi의 [지원 버전 표](https://strimzi.io/downloads/)에서 1.1.0은 Kub
 `min.insync.replicas=2`다. 이 배치는 순차 Pod 롤링과 복제 상태를 확인하는 로컬
 구성이며 Kubernetes 노드 장애에 대한 가용성을 제공하지 않는다.
 
-반복 전송 작업과 지속 실행 컨슈머는 출발 버전의 Kafka 4.2.0 클라이언트 이미지를
+반복 전송 작업과 지속 실행 컨슈머는 출발 버전의 Kafka 4.3.1 클라이언트 이미지를
 끝까지 사용한다. 프로듀서 Pod의 셸 루프는 이벤트마다 새
 `kafka-console-producer.sh` 프로세스를 시작하고, `acks=all`과 `--sync`로 브로커
 응답을 받은 뒤에만 이벤트 ID를 승인 로그에 남긴다. 실패하면 같은 ID로 재시도한다.
@@ -58,8 +58,8 @@ export KUBECONFIG="$PWD/.kubeconfig"
 kubectl config use-context kind-strimzi-ch11-upgrades
 ```
 
-준비는 [고정한 1.1.0 설치 파일](vendor/strimzi-1.1.0/README.md)로 CRD·RBAC·Operator를
-설치하고 Kafka 4.2.0 클러스터를 구성한다. `generation == observedGeneration`, `Ready=True`,
+준비는 [고정한 1.3.1 설치 파일](../common/strimzi-1.3.1/README.md)로 CRD·RBAC·Operator를
+설치하고 Kafka 4.3.1 클러스터를 구성한다. `generation == observedGeneration`, `Ready=True`,
 상태의 세 버전, Kafka Pod 이미지와 JAR, metadata feature, ISR 3, 이벤트 ID 대조까지
 통과해야 끝난다. 이전 장의 클러스터나 데이터를 가져오지 않는다.
 
@@ -91,16 +91,16 @@ image, 인증·인가 확장, 클라이언트와 Kafka Streams 호환성을 목�
 
 ## 지원하지 않는 순서를 안전하게 거부하기
 
-Strimzi 1.1.0이 실행 중일 때 4.3.1을 먼저 선언한다. 이 파일은 metadata를
-4.2-IV1로 유지하지만, 1.1.0의 Kafka image mapping에는 4.3.1이 없다.
+Strimzi 1.3.1이 실행 중일 때 4.4.0을 먼저 선언한다. 이 파일은 metadata를
+4.3-IV0으로 유지하지만, 1.3.1의 Kafka image mapping에는 4.4.0이 없다.
 
 ```bash
 kubectl -n kafka apply -f changes/kafka-too-early.yaml
 bash verify-rejection.sh too-early baseline \
   UnsupportedKafkaVersionException
 kubectl -n kafka apply -f manifests/kafka.yaml
-bash record-state.sh recovered-1-1 1.1.0 4.2.0 4.2-IV1
-bash verify-traffic.sh recovered-1-1 too-early
+bash record-state.sh recovered-1-3 1.3.1 4.3.1 4.3-IV0
+bash verify-traffic.sh recovered-1-3 too-early
 ```
 
 검증은 Cluster Operator가 방금 적용한 generation을 관찰했는지 확인한 뒤
@@ -109,12 +109,12 @@ Pod 이름·UID·image는 기준과 같아야 하고 새 이벤트의 승인과 
 시작 선언을 다시 적용하면 `Ready=True`와 세 버전이 출발값으로 회복돼야 한다. 오류를 숨긴 채 다음
 단계로 넘어가거나 목표 Kafka image를 CR에 직접 강제하지 않는다.
 
-## Operator와 CRD를 1.3.1으로 교체하기
+## Operator와 CRD를 1.4.0으로 교체하기
 
-출발 때와 같은 설치 YAML 방식으로 공통 1.3.1 설치 파일을 교체한다.
+출발 때와 같은 설치 YAML 방식으로 공통 1.4.0 설치 파일을 교체한다.
 
 ```bash
-kubectl -n kafka replace -f ../common/strimzi-1.3.1/operator.yaml
+kubectl -n kafka replace -f ../common/strimzi-1.4.0/operator.yaml
 bash verify-operator-upgrade.sh
 ```
 
@@ -122,41 +122,41 @@ bash verify-operator-upgrade.sh
 Deployment 컨트롤러가 새 선언에 따라 Operator Pod를 교체하고, 새 Cluster Operator가 Kafka
 클러스터를 조정한다. 검증은 Operator Pod UID와 image, CRD generation/resourceVersion
 변경, CRD stored version, Kafka 상태를 확인한다. 이 경로에서는 Kafka version이
-4.2.0으로 유지돼도 operand image가
-`1.1.0-kafka-4.2.0`에서 `1.3.1-kafka-4.2.0`으로 바뀌므로 Kafka Pod 3개도 순서대로
+4.3.1로 유지돼도 operand image가
+`1.3.1-kafka-4.3.1`에서 `1.4.0-kafka-4.3.1`로 바뀌므로 Kafka Pod 3개도 순서대로
 교체된다. Operator Pod만 바뀌었다고 판정하면 이 롤링을 놓친다.
 
 ## Kafka 바이너리를 먼저 올리기
 
-Kafka version만 4.3.1로 바꾸고 metadata version은 4.2-IV1로 유지한다.
+Kafka version만 4.4.0으로 바꾸고 metadata version은 4.3-IV0으로 유지한다.
 
 ```bash
-kubectl -n kafka apply -f changes/kafka-4.3.1-binaries.yaml
-bash observe-roll.sh operator-1-3 \
-  quay.io/strimzi/kafka:1.3.1-kafka-4.3.1
-bash verify-kafka-roll.sh kafka-4-3 operator-1-3 4.3.1 4.2-IV1
+kubectl -n kafka apply -f changes/kafka-4.4.0-binaries.yaml
+bash observe-roll.sh operator-1-4 \
+  quay.io/strimzi/kafka:1.4.0-kafka-4.4.0
+bash verify-kafka-roll.sh kafka-4-4 operator-1-4 4.4.0 4.3-IV0
 ```
 
 `observe-roll.sh`는 Pod가 하나씩 사라지고 새 이미지로 돌아오는 전이를 출력한다. 완료
-시점에는 새 UID 3개, Ready Pod 3개, 4.3.1 이미지와 JAR, ISR 3을 확인한다. Kafka
-상태와 기능 출력은 Kafka 바이너리가 4.3.1이지만 finalized metadata는 여전히
-4.2-IV1임을 보여야 한다. 이 검토 구간이 바이너리 문제를 발견했을 때 4.2.0 복귀를
+시점에는 새 UID 3개, Ready Pod 3개, 4.4.0 이미지와 JAR, ISR 3을 확인한다. Kafka
+상태와 기능 출력은 Kafka 바이너리가 4.4.0이지만 finalized metadata는 여전히
+4.3-IV0임을 보여야 한다. 이 검토 구간이 바이너리 문제를 발견했을 때 4.3.1 복귀를
 판단할 마지막 지점이다. 실제 복귀 전에는 목표·현재 메타데이터 사이에 변경이
 없는지 Kafka 공식 문서로 다시 확인한다.
 
 ## 메타데이터를 확정하기
 
-Kafka 바이너리와 서비스 결과를 검토한 다음 metadata version을 4.3-IV0으로 올린다.
+Kafka 바이너리와 서비스 결과를 검토한 다음 metadata version을 4.4-IV2로 올린다.
 
 ```bash
-kubectl -n kafka apply -f changes/kafka-4.3.1-metadata.yaml
+kubectl -n kafka apply -f changes/kafka-4.4.0-metadata.yaml
 bash verify-metadata-upgrade.sh
 ```
 
-`status.kafkaMetadataVersion`과 broker의 `FinalizedVersionLevel`이 모두 4.3-IV0이어야
+`status.kafkaMetadataVersion`과 broker의 `FinalizedVersionLevel`이 모두 4.4-IV2이어야
 한다. 이 변경에는 Kafka Pod 교체가 없으므로 바이너리 단계와 UID가 같은지도 확인한다.
-4.3-IV0은 메타데이터 변경을 포함한다. 이 단계가 끝난 뒤 4.2-IV1로 메타데이터를 낮추거나
-Kafka 4.2.0으로 되돌리는 절차를 실행하지 않는다. 문제가 생기면 무조건 버전을 낮추지
+4.4-IV2는 메타데이터 변경을 포함한다. 이 단계가 끝난 뒤 4.3-IV0으로 메타데이터를 낮추거나
+Kafka 4.3.1로 되돌리는 절차를 실행하지 않는다. 문제가 생기면 무조건 버전을 낮추지
 말고 현재 리소스·Operator 로그·메타데이터 상태·토픽 레코드·컨슈머 그룹의 커밋 오프셋과
 복구 자료를 보존해 장애 대응 절차로 전환한다.
 
@@ -165,10 +165,10 @@ Kafka 4.2.0으로 되돌리는 절차를 실행하지 않는다. 문제가 생�
 | 관찰 | 먼저 확인할 값 | 다음 행동 |
 |---|---|---|
 | `NotReady`와 지원하지 않는 버전 | generation/observedGeneration, reason, Operator image mapping | 지원되는 시작 version으로 CR을 고치고 Ready를 다시 확인한다 |
-| Operator만 1.3.1이고 Kafka image 혼재 | Kafka Pod UID·image·Ready, Operator event와 로그 | 진행 중 롤링인지 시간 제한을 넘긴 정체인지 구분한다 |
-| Kafka 4.3.1 image와 metadata 4.2-IV1 | status 세 필드, broker JAR, feature 출력 | 서비스 검토 구간이다. 통과한 뒤에만 metadata를 올린다 |
+| Operator만 1.4.0이고 Kafka image 혼재 | Kafka Pod UID·image·Ready, Operator event와 로그 | 진행 중 롤링인지 시간 제한을 넘긴 정체인지 구분한다 |
+| Kafka 4.4.0 image와 metadata 4.3-IV0 | status 세 필드, broker JAR, feature 출력 | 서비스 검토 구간이다. 통과한 뒤에만 metadata를 올린다 |
 | 승인 이벤트의 소비 누락 | 프로듀서 실패, ISR, 컨슈머 로그, 그룹 커밋·끝 오프셋·lag | 누락 ID와 실패 시점을 남기고 원인을 해결한다 |
-| metadata 4.3-IV0 뒤 회귀 요구 | Kafka 4.3 공식 metadata change 제약, 백업·복구 자료 | in-place downgrade를 중단하고 복구 또는 새 클러스터 이전을 계획한다 |
+| metadata 4.4-IV2 뒤 회귀 요구 | Kafka 4.4 공식 metadata change 제약, 백업·복구 자료 | in-place downgrade를 중단하고 복구 또는 새 클러스터 이전을 계획한다 |
 
 `record-state.sh`는 명령 성공 여부와 함께 Kafka generation, Ready, 실제 이미지와 JAR,
 finalized metadata, ISR을 판정한다. `verify-traffic.sh`는 프로듀서 승인 집합과 컨슈머
@@ -176,9 +176,9 @@ finalized metadata, ISR을 판정한다. `verify-traffic.sh`는 프로듀서 승
 끊긴 시간을 제한하는 이 로컬 환경의 완료 조건이다. 프로듀서 프로세스 기동과 2초
 대기도 포함하므로 운영 SLO나 전송 지연, 모든 클라이언트의 무중단을 뜻하지 않는다.
 
-2026-12-02 Strimzi 1.3.1 실행에서는 Operator 변경 뒤 승인·소비 50건, Kafka
-바이너리 변경 뒤 83건, 메타데이터 확정 뒤 85건을 대조했다. 세 단계 모두
-누락·중복·실패와 클라이언트 재시작은 0이었다.
+2026-12-15 실행에서 승인·소비 ID를 Operator 교체 뒤 59건, 바이너리 교체 뒤 88건,
+메타데이터 확정 뒤 90건까지 대조했다. 세 시점 모두 누락·중복·실패와 클라이언트
+재시작이 없었다.
 
 부분 실패 뒤 현재 상태를 임의로 되감지 않는다. condition, event, Operator 로그,
 Kafka 상태, Pod UID·image, metadata feature, topic/ISR, 승인·소비 ID와 컨슈머 그룹의

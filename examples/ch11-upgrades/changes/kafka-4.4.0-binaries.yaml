@@ -5,8 +5,8 @@ metadata:
 # tag::ch11u-kafka-binaries[]
 spec:
   kafka:
-    version: 4.3.1
-    metadataVersion: 4.2-IV1
+    version: 4.4.0
+    metadataVersion: 4.3-IV0
 # end::ch11u-kafka-binaries[]
     listeners:
       - name: plain

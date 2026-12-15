@@ -14,12 +14,12 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: kafka-exporter
+  name: extra-metrics
   namespace: kafka
 spec:
   selector:
-    strimzi.io/name: commerce-kafka-kafka-exporter
+    strimzi.io/name: commerce-kafka-extra-metrics
   ports:
     - name: metrics
       port: 9404
-      targetPort: 9404
+      targetPort: tcp-prometheus

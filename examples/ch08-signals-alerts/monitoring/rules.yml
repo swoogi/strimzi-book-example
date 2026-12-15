@@ -26,20 +26,42 @@ groups:
           summary: Some replicas are outside ISR.
 # end::ch08s-rules-urp[]
 # tag::ch08s-rules-scrape[]
-      - alert: KafkaExporterScrapeFailed
-        expr: up{job="kafka-exporter"} == 0
+      - alert: ExtraMetricsScrapeFailed
+        expr: up{job="extra-metrics"} == 0
         for: 30s
         labels:
           severity: warning
         annotations:
-          summary: Prometheus cannot scrape Kafka Exporter.
-      - alert: KafkaExporterTargetMissing
-        expr: absent_over_time(up{job="kafka-exporter"}[1m])
+          summary: Prometheus cannot scrape Extra Metrics.
+      - alert: ExtraMetricsTargetMissing
+        expr: absent_over_time(up{job="extra-metrics"}[1m])
         for: 30s
         labels:
           severity: warning
         annotations:
-          summary: The expected Kafka Exporter target is absent.
+          summary: The expected Extra Metrics target is absent.
+      - alert: ExtraMetricsStale
+        expr: >-
+          time() - sova_last_successful_collection_timestamp_seconds{
+            job="extra-metrics"
+          } > 90
+          and on(job, instance) (up{job="extra-metrics"} == 1)
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Extra Metrics has no recent successful collection.
+      - alert: ExtraMetricsCollectionFailing
+        expr: >-
+          increase(sova_collection_failures_total{
+            job="extra-metrics"
+          }[2m]) > 0
+          and on(job, instance) (up{job="extra-metrics"} == 1)
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Extra Metrics recorded a failed collection.
 # end::ch08s-rules-scrape[]
 # tag::ch08s-rules-pvc-low[]
       - alert: BrokerPVCFreeSpaceLow

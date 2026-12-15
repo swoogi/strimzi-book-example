@@ -7,8 +7,8 @@ Pod에서 PVC·PV·kind 노드 경로로 이어지는 저장 위치를 확인한
 
 ## 사양
 
-- Strimzi 1.3.1, Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4를 사용한다.
-- Docker VM 4 CPU·약 8GiB에서 실행을 확인했다. 이 값과 manifest의 자원값은
+- Strimzi 1.4.0, Kafka 4.4.0, kind 0.33.0, Kubernetes 1.36.4를 사용한다.
+- Docker VM에 4 CPU·약 8GiB를 할당한다. 이 값과 manifest의 자원값은
   Kafka의 최소 요구량이나 처리 성능을 뜻하지 않는다.
 - 클러스터는 `strimzi-ch03-design`, 컨텍스트는
   `kind-strimzi-ch03-design`, 네임스페이스는 `kafka`다.
@@ -22,7 +22,7 @@ Pod에서 PVC·PV·kind 노드 경로로 이어지는 저장 위치를 확인한
 - 모든 Kafka Pod는 하나의 kind 노드에 놓인다. 역할과 쓰기 조건은 확인할 수 있지만
   물리 호스트·장애 도메인별 가용성은 확인하지 않는다.
 
-Strimzi 1.3.1의 KRaft 컨트롤러는 정적 쿼럼을 사용하므로 구성 뒤 컨트롤러 역할
+Strimzi 1.4.0의 KRaft 컨트롤러는 정적 쿼럼을 사용하므로 구성 뒤 컨트롤러 역할
 노드 풀을 증감하거나 새 컨트롤러 풀을 추가·삭제하는 작업은 지원되지 않는다. 처음
 설계할 때 컨트롤러 3개와 장애 도메인 배치를 정한다.
 

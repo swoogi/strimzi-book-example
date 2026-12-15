@@ -5,8 +5,8 @@ metadata:
   name: target-kafka
 spec:
   kafka:
-    version: 4.3.1
-    metadataVersion: 4.3-IV0
+    version: 4.4.0
+    metadataVersion: 4.4-IV2
     listeners:
       - name: scram
         port: 9093

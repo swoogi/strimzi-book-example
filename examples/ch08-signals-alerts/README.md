@@ -5,11 +5,12 @@
 
 ## 준비와 실행 조건
 
-- kind 0.33.0·Kubernetes 1.36.4·Strimzi 1.3.1·Kafka 4.3.1·Prometheus 3.13.1을 사용한다.
-- Bash, Docker, kind, kubectl, jq, awk, cmp, shasum이 필요하다. macOS Colima ARM64의
-  4 CPU·약 8GiB에서 검증했다. [WSL2 검증 환경](../appendix-a/README.md#wsl2-실행-검증)에서는
-  다른 실습과 동시에 실행할 때 Grafana가 300초 안에 준비되지 않았다. 이 장만 다시 실행해
-  경보의 발화와 해제까지 확인했다.
+- kind 0.33.0·Kubernetes 1.36.4·Strimzi 1.4.0·Kafka 4.4.0·메타데이터 `4.4-IV2`·Prometheus 3.13.1을 사용한다.
+- Bash, Docker, kind, kubectl, jq, awk, cmp, shasum이 필요하다.
+- macOS ARM64에서 Colima에 CPU 4개와 메모리 8GiB를 할당해 검증했다.
+  이전 판의 [WSL2 실습](../appendix-a/README.md#wsl2-실행-검증)에서는 다른 장과 동시에
+  실행하자 Grafana가 300초 안에 준비되지 않았다. 이 장만 다시 실행했을 때는 알림이
+  발동하고 해제되는 것까지 확인했다.
 - 클러스터는 `strimzi-ch08-signals-alerts`, 컨텍스트는 `kind-strimzi-ch08-signals-alerts`,
   연결 파일은 이 디렉터리의 `.kubeconfig`다. 기존 같은 이름·연결 파일을 덮어쓰지 않는다.
 - 준비는 컨트롤러 1개·브로커 2개, RF2·파티션 1개의 빈 `orders`·`healthcheck`,
@@ -57,9 +58,21 @@ bash traffic.sh replicas
 ## 3. 알림 규칙 검사와 적용
 
 파일을 검사한 뒤 ConfigMap을 적용한다. `reload-rules.sh`는 투영 파일의 일치, HUP 뒤
-새 reload 시각과 성공 값, 7개 규칙의 health, Pod·프로세스 불변을 확인한다. 이후
+새 reload 시각과 성공 값, 9개 규칙의 health, Pod·프로세스 불변을 확인한다. 이후
 기준선은 규칙이 로드된 채 inactive이고 원인 지표도 정상이어야 한다. `for: 30s`에
 수집·평가 주기의 시간이 더해지므로 입력 30초 뒤 firing을 보장하지 않는다.
+
+`promtool test rules`가 `monitoring/collection.test.yml`의 합성 표본으로 두 규칙을 검사한다.
+`up=1`이어도 Extra Metrics가 Kafka에서 새 값을 읽지 못하면 이전 lag가 남는다.
+`sova_last_successful_collection_timestamp_seconds`가 90초 넘게 지났는지,
+`sova_collection_failures_total`이 최근 2분간 늘었는지 따로 본다. 이 조건이 각각
+30초 지속되면 `ExtraMetricsStale`과 `ExtraMetricsCollectionFailing`이 발생한다.
+성공 시각이 갱신되고 최근 실패 증가량이 0으로 돌아오는 경우도 검사한다.
+
+실제 클러스터에서는 `verify-lag-state.sh`가 CLI로 위치를 읽고 `verify-collection.sh`로
+Prometheus와 Grafana 데이터 소스의 lag와 정상 대상 8개를 같은 시각에 대조한다.
+Extra Metrics가 30초마다 오프셋을 읽으므로 Prometheus의 수집·평가 주기와 별도로
+기다린다. HTTP 수집을 복구한 뒤에도 두 지표와 lag를 확인한다.
 
 <!-- snippet:start ch08s-input-03 -->
 ```bash
@@ -67,6 +80,10 @@ kubectl -n monitoring exec -i deployment/prometheus -- \
   sh -c 'cat > /tmp/ch08-rules.yml' < monitoring/rules.yml
 kubectl -n monitoring exec deployment/prometheus -- \
   promtool check rules /tmp/ch08-rules.yml
+kubectl -n monitoring exec -i deployment/prometheus -- \
+  sh -c 'cat > /tmp/ch08-test.yml' < monitoring/collection.test.yml
+kubectl -n monitoring exec deployment/prometheus -- \
+  promtool test rules /tmp/ch08-test.yml
 kubectl -n monitoring create configmap prometheus-rules \
   --from-file=rules.yml=monitoring/rules.yml --dry-run=client -o yaml | \
   kubectl -n monitoring apply -f -
@@ -79,7 +96,7 @@ bash verify-lag-state.sh 3 3 0 inactive
 ## 4. 소비 적체 발생
 
 소비자가 없는 상태에서 고유 eventId의 1,200건을 추가한다. 커밋 3은 그대로이고
-끝 위치 1,203·CLI와 Exporter lag 1,200, pending→firing을 확인한다. ISR·URP를
+끝 위치 1,203·CLI와 Extra Metrics lag 1,200, pending→firing을 확인한다. ISR·URP를
 함께 읽으며 소비 적체만으로 브로커 복제 장애를 결론 내리지 않는다.
 
 <!-- snippet:start ch08s-input-04 -->
@@ -135,9 +152,9 @@ bash verify-space-state.sh resolved
 ```
 <!-- snippet:end ch08s-input-07 -->
 
-## 8. Exporter 수집만 실패시키기
+## 8. Extra Metrics 수집만 실패시키기
 
-Prometheus의 Exporter 수집 대상 포트만 9404에서 9405로 바꾼다. 원본 9404 엔드포인트와
+Prometheus의 Extra Metrics 수집 대상 포트만 9404에서 9405로 바꾼다. 원본 9404 엔드포인트와
 Kafka listener는 유지한다. `up=0`이고 수집 실패 알림이 firing인 동안에도 healthcheck 고유
 메시지를 보내고 끝 오프셋 증가와 정확한 읽기를 확인한다. 다른 수집 대상 7개는 `up=1`,
 URP는 0이고 ISR에는 브로커 2개가 있는지도 대조한다.
@@ -145,7 +162,7 @@ URP는 0이고 ISR에는 브로커 2개가 있는지도 대조한다.
 <!-- snippet:start ch08s-input-08 -->
 ```bash
 bash set-scrape.sh fail
-bash wait-alert.sh KafkaExporterScrapeFailed pending
+bash wait-alert.sh ExtraMetricsScrapeFailed pending
 bash verify-scrape-state.sh failed
 bash traffic.sh roundtrip scrape-failed
 bash traffic.sh replicas
@@ -166,15 +183,15 @@ bash verify-scrape-state.sh healthy
 
 ## 10. 수집 대상 누락 구분
 
-이번에는 Exporter job을 뺀다. 활성 수집 대상 0개와
-`absent_over_time(up{job="kafka-exporter"}[1m])=1`을 함께 확인한 뒤 별도 부재 알림이
+이번에는 Extra Metrics job을 뺀다. 활성 수집 대상 0개와
+`absent_over_time(up{job="extra-metrics"}[1m])=1`을 함께 확인한 뒤 별도 부재 알림이
 pending에서 firing으로 바뀌는지 관찰한다. instant `up`은 lookback 안의 이전 값 1을
 잠시 반환할 수 있으며, 단순 `up == 0` 알림은 이 경우를 검출하지 못한다.
 
 <!-- snippet:start ch08s-input-10 -->
 ```bash
 bash set-scrape.sh omit
-bash wait-alert.sh KafkaExporterTargetMissing pending
+bash wait-alert.sh ExtraMetricsTargetMissing pending
 bash verify-scrape-state.sh missing
 ```
 <!-- snippet:end ch08s-input-10 -->
@@ -222,7 +239,7 @@ bash verify-pvc-stats-missing.sh healthy
 
 이번에는 브로커 0 PVC의 capacity·used·available을 모두 버린다. PVC 0 원인 식의 값
 1과 pending→firing, PVC 1의 세 통계 유지와 알림 부재를 확인한다. 복구 뒤에는 원래
-Prometheus 설정, 7개 규칙과 8개 수집 대상의 정상 상태까지 다시 확인한다.
+Prometheus 설정, 9개 규칙과 8개 수집 대상의 정상 상태까지 다시 확인한다.
 
 <!-- snippet:start ch08s-input-11b -->
 ```bash
@@ -306,20 +323,42 @@ groups:
           severity: warning
         annotations:
           summary: Some replicas are outside ISR.
-      - alert: KafkaExporterScrapeFailed
-        expr: up{job="kafka-exporter"} == 0
+      - alert: ExtraMetricsScrapeFailed
+        expr: up{job="extra-metrics"} == 0
         for: 30s
         labels:
           severity: warning
         annotations:
-          summary: Prometheus cannot scrape Kafka Exporter.
-      - alert: KafkaExporterTargetMissing
-        expr: absent_over_time(up{job="kafka-exporter"}[1m])
+          summary: Prometheus cannot scrape Extra Metrics.
+      - alert: ExtraMetricsTargetMissing
+        expr: absent_over_time(up{job="extra-metrics"}[1m])
         for: 30s
         labels:
           severity: warning
         annotations:
-          summary: The expected Kafka Exporter target is absent.
+          summary: The expected Extra Metrics target is absent.
+      - alert: ExtraMetricsStale
+        expr: >-
+          time() - sova_last_successful_collection_timestamp_seconds{
+            job="extra-metrics"
+          } > 90
+          and on(job, instance) (up{job="extra-metrics"} == 1)
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Extra Metrics has no recent successful collection.
+      - alert: ExtraMetricsCollectionFailing
+        expr: >-
+          increase(sova_collection_failures_total{
+            job="extra-metrics"
+          }[2m]) > 0
+          and on(job, instance) (up{job="extra-metrics"} == 1)
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Extra Metrics recorded a failed collection.
       - alert: BrokerPVCFreeSpaceLow
         expr: >-
           kubelet_volume_stats_available_bytes{

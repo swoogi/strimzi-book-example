@@ -1,0 +1,12 @@
+{
+  "version": "1.4.0",
+  "url": "https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.4.0/strimzi-cluster-operator-1.4.0.yaml",
+  "upstream_sha256": "2d711caa09f0f61a079ecfbdca4389afe9fa68bce07794d1b92ff12781dea370",
+  "packaged_sha256": "562ed12583f9ed5a89b90782f37f31531dd49a835be9399156ecafc1c6d10428",
+  "namespace_replacements": 7,
+  "changes": [
+    "Replace ServiceAccount subject namespace myproject with kafka.",
+    "Set Cluster Operator memory limit to 512Mi; keep other resource defaults."
+  ],
+  "license": "Apache-2.0"
+}

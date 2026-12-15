@@ -33,10 +33,10 @@ scrape_configs:
         target_label: pool
 # end::ch07m-source-prometheus[]
 # tag::ch07m-source-prometheus-extra[]
-  - job_name: kafka-exporter
+  - job_name: extra-metrics
     static_configs:
       - targets:
-          - kafka-exporter.kafka.svc:9404
+          - extra-metrics.kafka.svc:9404
   - job_name: strimzi-operator
     static_configs:
       - targets:

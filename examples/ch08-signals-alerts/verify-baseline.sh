@@ -13,7 +13,7 @@ require_lab
 deadline=$((SECONDS + 180))
 while :; do
   healthy=$(bash query-value.sh \
-    'count(up{job=~"kafka-jmx|kafka-exporter|strimzi-operator|kube-state-metrics|kubelet|prometheus"} == 1)' \
+    'count(up{job=~"kafka-jmx|extra-metrics|strimzi-operator|kube-state-metrics|kubelet|prometheus"} == 1)' \
     2>/dev/null || true)
   capacities=$(bash query-value.sh \
     'count(kubelet_volume_stats_capacity_bytes{namespace="kafka",persistentvolumeclaim=~"data-0-commerce-kafka-brokers-.*"})' \
@@ -48,9 +48,9 @@ if [[ "${1:-}" == --collectors-only ]]; then
   jq -e '.status == "success" and (.data.groups | type == "array" and length == 0)' <<<"$rules" >/dev/null
   echo 'Loaded alert rules: 0 (reader configuration is still required).'
 else
-  jq -e '.status == "success" and ([.data.groups[].rules[]] | length == 7) and all(.data.groups[].rules[]; .health == "ok" and .state == "inactive")' <<<"$rules" >/dev/null
+  jq -e '.status == "success" and ([.data.groups[].rules[]] | length == 9) and all(.data.groups[].rules[]; .health == "ok" and .state == "inactive")' <<<"$rules" >/dev/null
   km exec deployment/prometheus -- promtool check rules /etc/prometheus/rules/rules.yml
-  echo 'Loaded alert rules: 7, health=ok, state=inactive.'
+  echo 'Loaded alert rules: 9, health=ok, state=inactive.'
 fi
 
 echo "Healthy expected targets: $healthy"

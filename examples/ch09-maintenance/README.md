@@ -9,10 +9,10 @@
 
 ## 실행 조건과 저장소 선택
 
-- Strimzi 1.3.1, Apache Kafka 4.3.1
+- Strimzi 1.4.0, Apache Kafka 4.4.0
 - kind 0.33.0, Kubernetes 1.36.4 고정 노드 이미지
 - Docker를 실행할 수 있는 Linux 컨테이너 환경
-- 기존 1.2.0 검증 환경: macOS의 Colima, CPU 4개, 메모리 약 8GiB
+- macOS ARM64에서 Colima에 CPU 4개와 메모리 8GiB를 할당해 검증했다.
 - `docker`, `kind`, `kubectl`, `jq`, `openssl`, Bash, `base64`, `shasum`, `mktemp`
 
 준비 스크립트를 실행하기 전에 `jq --version`, `openssl version`,
@@ -163,7 +163,7 @@ bash storage-snapshot.sh after-expand
 
 완료하려면 PVC 3개의 request/status가 512Mi에서 768Mi로 바뀌고 마운트 3개의 실제 byte
 용량 증가를 모두 요구한다. `Resizing` 또는 `FileSystemResizePending`이 남아 있으면
-기다린다. Strimzi 1.3.1은 PVC가 `FileSystemResizePending=True`일 때 해당 Pod의
+기다린다. Strimzi 1.4.0은 PVC가 `FileSystemResizePending=True`일 때 해당 Pod의
 파일시스템 확장 롤링을 요청한다. Rawfile ext4가 온라인으로 먼저 확장되면 Pod를 교체하지
 않고 확장이 끝날 수 있으므로 UID와 resize event를 실제 결과로 남긴다. 마지막에는
 ISR 3과 새 이벤트 왕복을 다시 판정한다. PVC 요청량이나 kubelet 통계만 증가한 결과를

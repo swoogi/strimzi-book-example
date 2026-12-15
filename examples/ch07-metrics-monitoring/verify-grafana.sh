@@ -82,3 +82,5 @@ jq -e 'all(.[]; .namespace == "kafka")
 echo "Grafana dashboard and Prometheus data source are ready at timestamp $timestamp."
 echo 'The broker PVC capacity query returned the same two series through Prometheus and Grafana.'
 jq . <<<"$grafana_normalized"
+
+bash verify-collection.sh 2

@@ -1,0 +1,77 @@
+# Run alongside the copy of the actual lab rules in /tmp.
+rule_files: [ch08-rules.yml]
+evaluation_interval: 15s
+tests:
+  - name: HTTP stays healthy during failed collection and recovery
+    interval: 15s
+    input_series:
+      - series: 'up{job="extra-metrics",instance="lab"}'
+        values: '1x20'
+      - series: 'sova_last_successful_collection_timestamp_seconds{job="extra-metrics",instance="lab"}'
+        values: '0 15x9 150+15x10'
+      - series: 'sova_collection_failures_total{job="extra-metrics",instance="lab"}'
+        values: '0x2 1x2 2x2 3x2 3x10'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ExtraMetricsCollectionFailing
+        exp_alerts: []
+      - eval_time: 1m15s
+        alertname: ExtraMetricsCollectionFailing
+        exp_alerts:
+          - exp_labels: {job: extra-metrics, instance: lab, severity: warning}
+            exp_annotations:
+              summary: Extra Metrics recorded a failed collection.
+      - eval_time: 2m15s
+        alertname: ExtraMetricsStale
+        exp_alerts: []
+      - eval_time: 2m30s
+        alertname: ExtraMetricsStale
+        exp_alerts:
+          - exp_labels: {job: extra-metrics, instance: lab, severity: warning}
+            exp_annotations:
+              summary: Extra Metrics has no recent successful collection.
+      - eval_time: 2m30s
+        alertname: ExtraMetricsScrapeFailed
+        exp_alerts: []
+      - eval_time: 2m30s
+        alertname: ExtraMetricsTargetMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ExtraMetricsStale
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: ExtraMetricsCollectionFailing
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'ALERTS{alertname="ExtraMetricsCollectionFailing",alertstate="pending"}'
+        eval_time: 1m
+        exp_samples:
+          - labels: 'ALERTS{alertname="ExtraMetricsCollectionFailing",alertstate="pending",job="extra-metrics",instance="lab",severity="warning"}'
+            value: 1
+      - expr: 'ALERTS{alertname="ExtraMetricsStale",alertstate="pending"}'
+        eval_time: 2m15s
+        exp_samples:
+          - labels: 'ALERTS{alertname="ExtraMetricsStale",alertstate="pending",job="extra-metrics",instance="lab",severity="warning"}'
+            value: 1
+  - name: A failed HTTP scrape has its own alert
+    interval: 15s
+    input_series:
+      - series: 'up{job="extra-metrics",instance="lab"}'
+        values: '0x12'
+      - series: 'sova_last_successful_collection_timestamp_seconds{job="extra-metrics",instance="lab"}'
+        values: '15x12'
+      - series: 'sova_collection_failures_total{job="extra-metrics",instance="lab"}'
+        values: '0+1x12'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ExtraMetricsScrapeFailed
+        exp_alerts:
+          - exp_labels: {job: extra-metrics, instance: lab, severity: warning}
+            exp_annotations:
+              summary: Prometheus cannot scrape Extra Metrics.
+      - eval_time: 3m
+        alertname: ExtraMetricsStale
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ExtraMetricsCollectionFailing
+        exp_alerts: []

@@ -14,8 +14,9 @@ while (( SECONDS < deadline )); do
   if last=$(bash "$LAB_DIR/inspect.sh" checkpoints 2>&1); then
     matches=0
     for partition in 0 1 2; do
-      if printf '%s\n' "$last" | grep -F \
-        "topicPartition=legacy.orders-$partition, upstreamOffset=$expected, downstreamOffset=$downstream," >/dev/null; then
+      prefix="Checkpoint{consumerGroupId=shipping, topicPartition=legacy.orders-$partition, "
+      if printf '%s\n' "$last" | grep -F "$prefix" | tail -n 1 |
+        grep -F "${prefix}upstreamOffset=$expected, downstreamOffset=$downstream," >/dev/null; then
         matches=$((matches + 1))
       fi
     done

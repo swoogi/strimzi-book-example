@@ -24,7 +24,7 @@ test ! -e "$KUBECONFIG" && test ! -L "$KUBECONFIG" &&
 # tag::ch01-first-input-03[]
 kubectl --context kind-strimzi-ch01-first create namespace kafka
 kubectl --context kind-strimzi-ch01-first -n kafka create \
-  -f ../common/strimzi-1.3.1/operator.yaml
+  -f ../common/strimzi-1.4.0/operator.yaml
 kubectl -n kafka rollout status \
   deployment/strimzi-cluster-operator --timeout=300s
 kubectl -n kafka get deployments

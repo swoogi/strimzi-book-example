@@ -7,6 +7,7 @@ observer_config=/tmp/security/observer.properties
 
 case "${1:-}" in
   plugins)
+    k exec orders-connect-connect-0 -- java -version
     k exec orders-connect-connect-0 -- curl --max-time 10 -fsS \
       http://localhost:8083/connector-plugins
     printf '\n'

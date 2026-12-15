@@ -3,7 +3,7 @@ kind: KafkaMirrorMaker2
 metadata:
   name: orders-mirror
 spec:
-  version: 4.3.1
+  version: 4.4.0
   replicas: 1
   target:
     alias: new

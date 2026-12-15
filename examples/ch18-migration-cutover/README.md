@@ -12,7 +12,7 @@ Kubernetes에서 실행하고 Strimzi로 관리할 새 Kafka다. 기존 클러�
 - Docker, kind, kubectl, Bash와 OpenSSL이 필요하다.
   준비 전에 `openssl version`을 확인하고, 없으면
   [부록 A의 장별 추가 도구](../appendix-a/README.md#장별-추가-도구)를 따른다.
-- Strimzi 1.3.1, Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4를 사용한다.
+- Strimzi 1.4.0, 대상 Kafka와 MM2 4.4.0, kind 0.33.0, Kubernetes 1.36.4를 사용한다.
 - 전용 kind 클러스터 `strimzi-ch18`, 네임스페이스 `kafka`, 이 디렉터리의
   `.kubeconfig`와 `.state`만 만들고 정리한다.
 - 소스는 Strimzi 밖에서 관리하는 `apache/kafka:4.3.1` 정적 KRaft Deployment이며

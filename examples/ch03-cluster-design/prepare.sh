@@ -55,7 +55,7 @@ quiet kubectl --context "$context" wait node "$node" --for=condition=Ready --tim
 
 echo '[3] Creating the kafka namespace and installing Strimzi Cluster Operator (timeout: 300s).'
 quiet kubectl --context "$context" create namespace kafka
-quiet k create -f ../common/strimzi-1.3.1/operator.yaml
+quiet k create -f ../common/strimzi-1.4.0/operator.yaml
 quiet k rollout status deployment/strimzi-cluster-operator --timeout=300s
 echo 'Setup complete: kafka namespace and Cluster Operator are ready.'
 printf '\nCopy and run these commands in the current terminal:\n'

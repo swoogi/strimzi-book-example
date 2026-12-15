@@ -27,8 +27,8 @@ the links for Chapters 2–18 currently open the Korean guides.
 | 17 | [Estimate a migration using a worked example](ch17-migration-planning/README.md) |
 | 18 | [Rehearse the cutover and hand over operations](ch18-migration-cutover/README.md) |
 
-Chapter 11 upgrades from Strimzi 1.1.0 and Kafka 4.2.0 to Strimzi 1.3.1 and Kafka 4.3.1.
-Chapter 15 uses HTTP Bridge 1.2.1. Chapter 17 checks migration assumptions without running a cluster.
+Chapter 11 upgrades from Strimzi 1.3.1 and Kafka 4.3.1 to Strimzi 1.4.0 and Kafka 4.4.0.
+Chapter 15 uses HTTP Bridge 1.3.0. Chapter 17 checks migration assumptions without running a cluster.
 Chapter 18 uses a small dataset to rehearse putting a cutover on hold, returning to the source, and
 cutting over again. It also checks that a return to the source is refused after activity on the target.
 

@@ -81,7 +81,7 @@ done
 
 echo '[4] Installing Strimzi and the three-node secured Kafka baseline.'
 quiet kubectl --context "$CONTEXT" create namespace "$NAMESPACE"
-quiet k create -f ../common/strimzi-1.3.1/operator.yaml
+quiet k create -f ../common/strimzi-1.4.0/operator.yaml
 quiet k patch deployment strimzi-cluster-operator --type=merge -p \
   '{"spec":{"template":{"spec":{"nodeSelector":{"node-role.kubernetes.io/control-plane":""},"tolerations":[{"key":"node-role.kubernetes.io/control-plane","operator":"Exists","effect":"NoSchedule"}]}}}}'
 quiet k rollout status deployment/strimzi-cluster-operator --timeout=300s

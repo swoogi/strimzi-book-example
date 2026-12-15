@@ -57,14 +57,14 @@ quiet kind create cluster --name "$CLUSTER" --config kind.yaml \
 require_lab
 quiet kubectl --context "$CONTEXT" wait node --all --for=condition=Ready --timeout=180s
 
-echo '[3] Installing Strimzi 1.1.0 and waiting for the Cluster Operator (timeout: 300s).'
+echo '[3] Installing Strimzi 1.3.1 and waiting for the Cluster Operator (timeout: 300s).'
 quiet kubectl --context "$CONTEXT" create namespace "$NAMESPACE"
-quiet k create -f vendor/strimzi-1.1.0/operator.yaml
+quiet k create -f ../common/strimzi-1.3.1/operator.yaml
 quiet k rollout status deployment/strimzi-cluster-operator --timeout=300s
 
-echo '[4] Creating the Kafka 4.2.0 KRaft baseline with explicit 4.2-IV1 metadata (timeout: 900s).'
+echo '[4] Creating the Kafka 4.3.1 KRaft baseline with explicit 4.3-IV0 metadata (timeout: 900s).'
 quiet k apply -f manifests/node-pool.yaml -f manifests/kafka.yaml
-bash wait-kafka.sh 1.1.0 4.2.0 4.2-IV1 >/dev/null
+bash wait-kafka.sh 1.3.1 4.3.1 4.3-IV0 >/dev/null
 quiet k apply -f manifests/topic.yaml -f manifests/client.yaml
 quiet k wait kafkatopic/orders --for=condition=Ready --timeout=180s
 quiet k wait pod/kafka-client --for=condition=Ready --timeout=180s
@@ -73,11 +73,11 @@ echo '[5] Starting continuous producer and consumer deployments and verifying ex
 quiet k apply -f manifests/traffic.yaml
 quiet k rollout status deployment/upgrade-producer --timeout=180s
 quiet k rollout status deployment/upgrade-consumer --timeout=180s
-bash record-state.sh baseline 1.1.0 4.2.0 4.2-IV1 >/dev/null
+bash record-state.sh baseline 1.3.1 4.3.1 4.3-IV0 >/dev/null
 bash verify-traffic.sh baseline
 
 trap - ERR
-echo 'Setup complete: Strimzi 1.1.0, Kafka 4.2.0, metadata 4.2-IV1, and continuous traffic are ready.'
+echo 'Setup complete: Strimzi 1.3.1, Kafka 4.3.1, metadata 4.3-IV0, and continuous traffic are ready.'
 printf '\nCopy and run these commands in the current terminal:\n'
 printf 'export KUBECONFIG=%q\n' "$KUBECONFIG"
 printf 'kubectl config use-context %s\n' "$CONTEXT"

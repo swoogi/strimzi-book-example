@@ -11,12 +11,11 @@ the lab cluster.
 Use [Appendix A](../appendix-a/README.en.md) to install the tools and check the Docker connection.
 Chapter 1 of the book explains how the components fit together.
 
-- The lab uses kind 0.33.0, Kubernetes and kubectl 1.36.4, Strimzi 1.3.1, and Kafka 4.3.1.
+- The lab uses kind 0.33.0, Kubernetes and kubectl 1.36.4, Strimzi 1.4.0, and Kafka 4.4.0.
 - You need Bash, the Docker CLI, a running local Linux container engine, and network access to
   download the node, Kafka, and Operator images.
-- The macOS ARM64 test used Colima with 4 CPUs and about 8 GiB of VM memory. These are the settings
-  used for the test. On Windows, run the commands in Ubuntu under WSL2. Kafka deployment and
-  message delivery were also checked in the [WSL2 environment](../appendix-a/README.en.md#wsl2-validation).
+- The macOS ARM64 setup uses Colima with 4 CPUs and about 8 GiB of VM memory.
+  On Windows, run the commands in Ubuntu under WSL2.
 - The kind cluster is `strimzi-ch01-first`, the context is `kind-strimzi-ch01-first`, and the
   namespace is `kafka`. The lab stores its kubeconfig in `.kubeconfig` in this chapter's directory.
   If a cluster or kubeconfig with the same name already exists, identify it before proceeding.
@@ -68,7 +67,7 @@ next step.
 ```bash
 kubectl --context kind-strimzi-ch01-first create namespace kafka
 kubectl --context kind-strimzi-ch01-first -n kafka create \
-  -f ../common/strimzi-1.3.1/operator.yaml
+  -f ../common/strimzi-1.4.0/operator.yaml
 kubectl -n kafka rollout status \
   deployment/strimzi-cluster-operator --timeout=300s
 kubectl -n kafka get deployments

@@ -20,6 +20,10 @@ kubectl -n monitoring exec -i deployment/prometheus -- \
   sh -c 'cat > /tmp/ch08-rules.yml' < monitoring/rules.yml
 kubectl -n monitoring exec deployment/prometheus -- \
   promtool check rules /tmp/ch08-rules.yml
+kubectl -n monitoring exec -i deployment/prometheus -- \
+  sh -c 'cat > /tmp/ch08-test.yml' < monitoring/collection.test.yml
+kubectl -n monitoring exec deployment/prometheus -- \
+  promtool test rules /tmp/ch08-test.yml
 kubectl -n monitoring create configmap prometheus-rules \
   --from-file=rules.yml=monitoring/rules.yml --dry-run=client -o yaml | \
   kubectl -n monitoring apply -f -
@@ -55,7 +59,7 @@ bash verify-space-state.sh resolved
 
 # tag::ch08s-input-08[]
 bash set-scrape.sh fail
-bash wait-alert.sh KafkaExporterScrapeFailed pending
+bash wait-alert.sh ExtraMetricsScrapeFailed pending
 bash verify-scrape-state.sh failed
 bash traffic.sh roundtrip scrape-failed
 bash traffic.sh replicas
@@ -68,7 +72,7 @@ bash verify-scrape-state.sh healthy
 
 # tag::ch08s-input-10[]
 bash set-scrape.sh omit
-bash wait-alert.sh KafkaExporterTargetMissing pending
+bash wait-alert.sh ExtraMetricsTargetMissing pending
 bash verify-scrape-state.sh missing
 # end::ch08s-input-10[]
 

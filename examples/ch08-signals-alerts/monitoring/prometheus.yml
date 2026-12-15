@@ -32,10 +32,10 @@ scrape_configs:
       - source_labels:
           - __meta_kubernetes_pod_label_strimzi_io_pool_name
         target_label: pool
-  - job_name: kafka-exporter
+  - job_name: extra-metrics
     static_configs:
       - targets:
-          - kafka-exporter.kafka.svc:9404
+          - extra-metrics.kafka.svc:9404
   - job_name: strimzi-operator
     static_configs:
       - targets:

@@ -5,8 +5,9 @@ checkpoint_output_has_offsets() {
   for partition in 0 1 2; do
     expected='Checkpoint{consumerGroupId=shipping, '
     expected+="topicPartition=legacy.orders-$partition, "
-    expected+="upstreamOffset=$upstream, downstreamOffset=$downstream,"
-    printf '%s\n' "$output" | grep -F "$expected" >/dev/null || return 1
+    # Only the last checkpoint for this group and partition represents its latest mapping.
+    printf '%s\n' "$output" | grep -F "$expected" | tail -n 1 |
+      grep -F "${expected}upstreamOffset=$upstream, downstreamOffset=$downstream," >/dev/null || return 1
   done
 }
 

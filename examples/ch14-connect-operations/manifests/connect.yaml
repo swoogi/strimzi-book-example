@@ -6,7 +6,7 @@ metadata:
   annotations:
     strimzi.io/use-connector-resources: "true"
 spec:
-  version: 4.3.1
+  version: 4.4.0
   replicas: 1
   bootstrapServers: commerce-kafka-kafka-bootstrap:9093
   groupId: orders-connect
@@ -41,18 +41,18 @@ spec:
   build:
     output:
       type: docker
-      image: strimzi-ch14-registry:5000/orders-connect:dbz-3.3.1
+      image: strimzi-ch14-registry:5000/orders-connect:dbz-3.7.1
       additionalPushOptions: ["--tls-verify=false"]
     plugins:
       - name: debezium-postgres
         artifacts:
           - type: tgz
             url: "https://repo.maven.apache.org/maven2/io/debezium/\
-              debezium-connector-postgres/3.3.1.Final/\
-              debezium-connector-postgres-3.3.1.Final-plugin.tar.gz"
-            sha512sum: "dfd89312151c44911be58ec0cf39937587d9364171fabfd1d\
-              248aa160f2fdc966317186dacbd8874ffc3a1d024992c760cce04ac5273eb11b\
-              84b8f15d16b4c15"
+              debezium-connector-postgres/3.7.1.Final/\
+              debezium-connector-postgres-3.7.1.Final-plugin.tar.gz"
+            sha512sum: "d118c8eb994153c9cb687ee9071d09d07b5a03aafc03f5d89\
+              8bd8ffa86ba801342be30723736f8d2803ae4a708a33295335f54d9f1af99d8c\
+              348461579a85868"
   template:
     connectContainer:
       env:

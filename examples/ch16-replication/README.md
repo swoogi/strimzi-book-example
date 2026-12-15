@@ -11,7 +11,7 @@ Deployment로 직접 관리하며, 주문 토픽과 소비 위치를 대상으�
 - Docker, kind, kubectl, Bash, OpenSSL과 예제 저장소 전체가 필요하다.
   준비 전에 `openssl version`을 확인하고, 없으면
   [부록 A의 장별 추가 도구](../appendix-a/README.md#장별-추가-도구)를 따른다.
-- Strimzi 1.3.1, Kafka 4.3.1, kind 0.33.0, Kubernetes 1.36.4를 사용한다.
+- Strimzi 1.4.0, 대상 Kafka와 MM2 4.4.0, kind 0.33.0, Kubernetes 1.36.4를 사용한다.
 - 전용 kind 클러스터 `strimzi-ch16`, 네임스페이스 `kafka`, 전용 `.kubeconfig`만
   만들고 정리한다.
 - 소스는 `apache/kafka:4.3.1` JVM 이미지의 고정 다이제스트와 정적 KRaft 설정을
@@ -66,7 +66,7 @@ bash consume.sh source initial
 
 ## 권한 실패와 복구
 
-먼저 의도적으로 잘못된 대상 ACL을 적용한다. Kafka 4.3.1은 offset-sync 토픽 이름에
+먼저 의도적으로 잘못된 대상 ACL을 적용한다. Kafka 4.4.0은 offset-sync 토픽 이름에
 대상 별칭 `new`가 아니라 소스 별칭 `legacy`를 사용한다.
 
 <!-- snippet:start ch16-command-permission-failure -->
@@ -84,7 +84,7 @@ bash verify-mm2-permission-failure.sh
 워커 로그에는 `mm2-offset-syncs.legacy.internal=TOPIC_AUTHORIZATION_FAILED`,
 `OffsetSyncWriter: Failure sending offset sync`, 체크포인트 저장소를 준비하는 예약 작업의
 `TopicAuthorizationException`이 남고 대상 `shipping` 그룹은 생기지 않는다.
-Kafka 4.3.1의 그룹 조회는 `GroupIdNotFoundException`을 출력해도 상태 0으로 끝나므로,
+그룹 조회가 상태 0으로 끝나도 `GroupIdNotFoundException`을 출력할 수 있으므로,
 검증은 이 오류 문구와 `shipping` 데이터 행이 없다는 사실을 함께 확인한다.
 
 정상 ACL은 정확한 내부 토픽에만 권한을 준다. User Operator가 KafkaUser 변경을 조정할
@@ -178,7 +178,7 @@ bash verify-internal-topics.sh
 bash inspect.sh checkpoints
 ```
 
-입력 키는 Kafka 4.3.1의 기본 키 파티셔너로 세 파티션에 결정적으로 분산되는 값을
+입력 키는 Kafka 4.4.0의 기본 키 파티셔너로 세 파티션에 결정적으로 분산되는 값을
 선택했다. 주문 금액과 event-001~012의 의미는 유지했다. 다른 파티션 수나 파티셔너에서
 같은 키가 같은 파티션에 간다고 일반화하지 않는다.
 

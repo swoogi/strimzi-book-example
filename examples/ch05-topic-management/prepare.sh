@@ -59,7 +59,7 @@ quiet kubectl --context "$CONTEXT" wait node "$node" --for=condition=Ready --tim
 
 echo '[3] Installing Strimzi and creating Kafka without chapter topics (timeouts: 300s/600s).'
 quiet kubectl --context "$CONTEXT" create namespace "$NAMESPACE"
-quiet k create -f ../common/strimzi-1.3.1/operator.yaml
+quiet k create -f ../common/strimzi-1.4.0/operator.yaml
 quiet k rollout status deployment/strimzi-cluster-operator --timeout=300s
 quiet k apply -f manifests/controllers.yaml -f manifests/brokers.yaml \
   -f manifests/kafka.yaml -f manifests/client.yaml

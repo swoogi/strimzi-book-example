@@ -20,7 +20,7 @@ while :; do
   success=$(bash query-value.sh 'prometheus_config_last_reload_successful')
   rules=$(k exec kafka-client -- curl --fail --silent --show-error --max-time 20 "$PROMETHEUS/api/v1/rules")
   if [[ "$success" == 1 ]] && awk -v b="$before" -v a="$after" 'BEGIN {exit !(a>b)}' &&
-     jq -e '.status == "success" and ([.data.groups[].rules[]] | length == 7) and all(.data.groups[].rules[]; .health == "ok")' <<<"$rules" >/dev/null; then
+     jq -e '.status == "success" and ([.data.groups[].rules[]] | length == 9) and all(.data.groups[].rules[]; .health == "ok")' <<<"$rules" >/dev/null; then
     break
   fi
   (( SECONDS < deadline )) || { echo 'New successful rule reload/evaluation was not observed.' >&2; exit 1; }

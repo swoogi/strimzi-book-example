@@ -1,4 +1,4 @@
-# Deliberately wrong: Kafka 4.3.1 names this internal topic with the source alias, legacy.
+# Deliberately wrong: Kafka 4.4.0 names this internal topic with the source alias, legacy.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaUser
 metadata:
