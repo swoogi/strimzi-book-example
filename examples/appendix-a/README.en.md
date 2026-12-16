@@ -14,6 +14,9 @@ the Bash and Docker commands **inside Ubuntu**. On native Ubuntu, run them in th
 Start the scripts below from the repository root. Setup ends with the tool and connection checks;
 [Chapter 1](../ch01-first-cluster/README.en.md) creates the Kubernetes and Kafka clusters.
 
+On macOS ARM64, we checked the CLI installation and key Strimzi 1.3.1 exercises with an
+existing Colima engine.
+
 ## Install kind and kubectl
 
 If `kind v0.33.0` and the `kubectl v1.36.4` client are already available, skip the installation.
@@ -100,17 +103,20 @@ the service and your group membership. The same checks apply inside Ubuntu on WS
 
 ## WSL2 validation
 
-The examples for Chapters 1–18 were checked on Ubuntu 26.04.1 LTS under WSL2 (x86_64) using
-an existing Docker Engine 29.8.2. The CLI installer verified the checksums for kind 0.33.0 and
-kubectl 1.36.4. The [fresh Docker installation](#install-docker-engine-on-ubuntu-2404) targets
-Ubuntu 24.04. On macOS ARM64, the CLI installation and key Strimzi 1.3.1 exercises were checked
-against an existing Colima engine.
+On Ubuntu 26.04.1 LTS (x86_64) under WSL2, we used an existing Docker Engine 29.8.2.
+We used the shared CLI installer to install kind 0.33.0 and kubectl 1.36.4 in a separate
+directory and verify their checksums. We did not test a fresh WSL2 installation or the
+[Docker Engine installer for Ubuntu 24.04](#install-docker-engine-on-ubuntu-2404).
 
-Run one chapter at a time on WSL2 and clean up before starting another. Starting several kind
-clusters at once produced `too many open files` in `kube-proxy`. Grafana in Chapter 8 became
-ready when that chapter ran on its own. Chapter 15 used a
-[different port (Korean)](../ch15-bridge-operations/README.md#bridge-배포와-http-응답) because
-the default IPv4 port was already in use.
+For Strimzi 1.4.0 and Kafka 4.4.0, we ran Chapters 1–16 and 18 one at a time, each on a new
+kind cluster. We checked the Chapter 17 calculations without a cluster. Chapter 8 used the
+Grafana API and Chapter 15 used the default address `127.0.0.1:18080`. In Chapter 10, Cruise
+Control rejected the first approval request. The lab passed on a fresh cluster.
+
+Clean up each chapter before starting the next. In the earlier Strimzi 1.3.1 tests, starting
+multiple clusters at once triggered `too many open files` in `kube-proxy`. Grafana in Chapter 8
+timed out but became ready when we ran that chapter alone. If the default port in Chapter 15
+is busy, [choose a free port (Korean)](../ch15-bridge-operations/README.md#bridge-배포와-http-응답).
 
 ## Command references
 

@@ -179,14 +179,30 @@ bash inspect.sh metrics
 모든 파티션의 ISR이 2개인지 확인한다. 지표 조회에서는 브로커 3개의 `up`, 미복제 파티션,
 최근 유입률을 읽는다. 이 제한된 값은 최대 처리량 측정이 아니다.
 
-승인 뒤 `PendingProposal`로 돌아오면 모델이 실행에 필요한 창을 잃었을 수 있다.
-관찰 도구가 30건 전송 **전** 중단했고 `orders` 끝 위치가 여전히 20,000이며
-해당 실행의 `producer.jsonl`이 비었음을 확인한 경우에만, 실패 로그와 `results/`를
-보존한다. Cruise Control의 모델 상태·로그를 진단하고 전용 `kafka-client` Pod의
-이전 소비 프로세스를 종료한 뒤 새 실행 ID(예: `run-2`)로 기준선부터 다시 확인한다.
-다시 시도할 때도 모델 창이 완전하고 새 세션의 이동량이 양수여야 승인한다. 이미 30건을
-보냈거나 끝 위치가 늘었다면 같은 클러스터에서 재전송하지 않는다.
-전송 전 실패 조건이 모두 맞을 때의 전용 클라이언트 재시작 명령은 다음과 같다.
+승인 뒤 `Ready`가 되지 않으면 이 장의 kubeconfig를 사용하는 터미널에서
+`status.conditions`의 유형·사유·메시지를 같은 시각의 Cruise Control 로그와 대조한다.
+
+```bash
+kubectl -n kafka get kafkarebalance add-broker-3 -o yaml
+kubectl -n kafka logs deploy/commerce-kafka-cruise-control --since=15m
+```
+
+- `NotReady`인데 `/add_broker` 실행 요청에 HTTP 500과 `There are already 5 active user tasks`가
+  함께 찍혔다면 활성 작업 한도에 걸린 것이다. `Ready` 대기를 중단하고 `approve`를 반복하지 않는다.
+  실패 로그와 `results/`를 보존하고 복제본 이동과 추가 전송이 시작됐는지 확인한다.
+  WSL2 검증에서는 둘 다 시작되지 않아 클러스터를 정리하고 처음부터 다시 실습했다.
+  재실행 때는 `Ready to approve session`에 나온 ID로 `UserTaskManager` 로그를 찾았다.
+  해당 작업에 `removed from active tasks list`가 찍힌 뒤 현재 세대가 `ProposalReady`이고
+  `status.sessionId`가 그 ID와 일치하는지 확인하고 승인했다. 고정 시간만 기다려서는
+  작업이 끝났는지 알 수 없다.
+- `PendingProposal`로 돌아왔다면 모델의 유효 창과 파티션 수를 확인하고 실패 로그와
+  `results/`를 보존한다. 같은 클러스터에서 재시도하려면 관찰 도구가 30건 전송 전에
+  멈췄고 `orders` 여섯 파티션의 끝 오프셋 합계가 20,000이며 해당 실행의
+  `producer.jsonl`이 비었는지 확인한다. 하나라도 불확실하거나 전송이 시작됐다면 다시 보내지 않는다.
+
+`PendingProposal`에서 위 조건을 모두 확인했다면 전용 클라이언트 Pod를 다시 만들어
+이전 소비 프로세스를 종료하고 새 실행 ID로 기준선부터 확인한다. 모델 창이 유효하고
+모델 포함률이 100%이며 새 세션의 이동량이 양수일 때만 승인한다.
 
 ```bash
 kubectl -n kafka delete pod kafka-client --wait=true

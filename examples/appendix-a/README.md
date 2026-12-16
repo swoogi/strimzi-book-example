@@ -108,15 +108,19 @@ macOS에서는 [Homebrew·Colima 명령](commands-macos.sh)을 사용한다. mac
 
 ## WSL2 실행 검증
 
-Ubuntu 26.04.1 LTS WSL2(x86_64)에서 기존 Docker Engine 29.8.2를 사용해 Strimzi
-1.3.1 예제 1~18장을 실행했다. 공통 CLI 스크립트로 kind 0.33.0과 kubectl 1.36.4를
-격리 경로에 설치하고 체크섬을 확인했다. Docker Engine 신규 설치 스크립트의 대상은
-[Ubuntu 24.04](#ubuntu-2404의-docker-engine)다.
+WSL2 Ubuntu 26.04.1 LTS(x86_64)에서 기존 Docker Engine 29.8.2를 사용했다.
+공통 CLI 스크립트로 kind 0.33.0과 kubectl 1.36.4를 별도 경로에 설치하고 체크섬을 확인했다.
+WSL2를 새로 설치하거나 [Ubuntu 24.04용 Docker Engine 설치 절차](#ubuntu-2404의-docker-engine)를
+실행하지는 않았다.
 
-여러 kind 클러스터를 동시에 시작했을 때 `kube-proxy`에 `too many open files`가 발생했다.
-WSL2에서는 한 장씩 실행하고 해당 장의 정리 절차를 마친 뒤 다음 장을 시작한다. 8장의
-Grafana 준비 단계에서 시간이 초과됐지만 이 장만 다시 실행하자 문제가 해결됐다. 15장은 기본 IPv4 포트가 사용 중이어서
-[빈 포트로 바꿔 실행](../ch15-bridge-operations/README.md#bridge-배포와-http-응답)했다.
+Strimzi 1.4.0·Kafka 4.4.0 실습은 1~16장과 18장을 한 장씩 새 kind 클러스터에서 실행했다.
+17장은 클러스터 없이 이전 계획을 검산했다. 8장은 Grafana API로 확인했고 15장은 기본 주소
+`127.0.0.1:18080`을 사용했다. 10장은 첫 승인 요청이 거부돼 새 클러스터에서 다시 실행했다.
+
+한 장의 정리 절차를 마친 뒤 다음 장을 시작한다. 이전 1.3.1 검증에서 여러 클러스터를 동시에
+시작하자 `kube-proxy`에 `too many open files` 오류가 났다. 8장도 Grafana 준비 시간이
+초과돼 따로 실행했다. 15장의 기본 포트가 사용 중이면
+[빈 포트로 바꾼다](../ch15-bridge-operations/README.md#bridge-배포와-http-응답).
 
 ## 명령 참조 파일
 

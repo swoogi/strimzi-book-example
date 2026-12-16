@@ -8,7 +8,7 @@ This edition uses Strimzi 1.4.0, Apache Kafka 4.4.0, kind 0.33.0, and Kubernetes
 [Operating Apache Kafka® with Strimzi™ on Leanpub](https://leanpub.com/strimzikafka)
 
 ```bash
-git clone --branch strimzi-1.4.0-kafka-4.4.0-r2 https://github.com/swoogi/strimzi-book-example.git
+git clone --branch strimzi-1.4.0-kafka-4.4.0-r3 https://github.com/swoogi/strimzi-book-example.git
 cd strimzi-book-example
 ```
 
