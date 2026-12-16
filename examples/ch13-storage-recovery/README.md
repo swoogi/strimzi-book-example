@@ -1,7 +1,7 @@
 # 13장 스토리지 장애와 데이터 복구 실습
 
-이 실습은 브로커가 사용할 수 있는 파일시스템의 공간이 고갈됐을 때, 남은 복제본으로
-새 저장소를 받은 브로커가 다시 동기화될 때를 차례로 다룬다. 각 경로에서 Pod 또는
+이 실습에서는 먼저 파일시스템에서 브로커가 사용할 수 있는 공간이 고갈된 상황을 재현한다.
+이어서 브로커의 저장소를 교체하고 남은 복제본과 다시 동기화하는 과정을 살펴본다. 각 경로에서 Pod 또는
 Kafka 리소스가 Ready가 된 사실만으로 끝내지 않는다. 장애 전 승인한 주문 ID와 페이로드,
 파티션의 끝 오프셋, `fulfillment` 그룹의 커밋 위치, ISR을 기준선으로 남기고 복구 뒤에
 같은 범위를 대조한다.
@@ -46,8 +46,9 @@ kubectl config use-context kind-strimzi-ch13-storage-recovery
 ```
 <!-- snippet:end ch13-input-01 -->
 
-준비 단계는 `Kafka.status`의 Operator·Kafka·메타데이터 버전, 독립 파일시스템과 정적 PV의 연결, 빈 `orders` 토픽, 비노출 replacement
-파일시스템을 확인한다. 준비가 성공한 뒤에만 다음 단계를 진행한다.
+준비 단계에서는 `Kafka.status`의 Operator·Kafka·메타데이터 버전과 독립 파일시스템이
+정적 PV에 연결됐는지 확인한다. `orders` 토픽이 비어 있고 교체용 파일시스템은 아직
+PV로 노출되지 않았는지도 확인한다. 준비가 성공한 뒤에만 다음 단계를 진행한다.
 
 ## 공간 부족을 복구하고 주문 범위를 대조하기
 
@@ -113,8 +114,8 @@ bash verify-failed-write.sh
 <!-- snippet:end ch13-input-04 -->
 
 Kafka CLI의 셸 종료 코드만으로 쓰기를 승인했다고 판단하지 않는다. 이 사례에서는 raw
-stderr의 Kafka 거부 오류, 실패 전후 끝 오프셋, 고유 이벤트 ID의 소비 부재를 함께
-확인한다. `verify-failed-write.sh`는 콘솔 프로듀서의 비동기 모드와 종료 상태를
+stderr의 Kafka 거부 오류, 실패 전후 끝 오프셋, 소비 결과에 해당 고유 이벤트 ID가 없는지를
+함께 확인한다. `verify-failed-write.sh`는 콘솔 프로듀서의 비동기 모드와 종료 상태를
 `.state/order-1307-status.txt`에 남긴다. 해당 ID가 실제로 없다는 검증을 마치기 전에는
 같은 ID를 재전송하지 않는다.
 
@@ -182,8 +183,8 @@ kubectl -n kafka get pvc data-0-commerce-kafka-brokers-3 \
 
 대상은 `commerce-kafka-brokers-3` 하나다. annotation을 다른 Pod에 적용하거나 여러
 Pod를 동시에 교체하지 않는다. 이 단계에서는 원래 PV가 `Released`이고 새 PVC는 이전과
-다른 UID·`Pending` 상태여야 한다. 그 전에 replacement PV를 적용하면 실패한 저장소를
-제거한 뒤 남은 상태를 읽는 순서가 사라진다.
+다른 UID·`Pending` 상태여야 한다. 그 전에 replacement PV를 적용하면 장애가 난 저장소를
+제거한 직후의 상태를 확인할 수 없다.
 
 `discard-unavailable-volume.sh`는 기록한 브로커 3의 원래 loop 장치와 backing image만
 해제하고 교체 파일시스템이 비어 있는지 확인한다. `wait-volume-replacement.sh`는
@@ -226,7 +227,7 @@ Ready만으로 복구를 통과시키지 않는다.
 백업은 정한 시점의 상태를 별도로 보관하고 복원하는 수단이며, 보존 기간이 지난 데이터나
 삭제한 토픽을 복제만으로 되돌릴 수는 없다. 보존 PV에서 클러스터 전체를 복구해야 한다면
 [Strimzi의 PV 기반 복구 절차](https://strimzi.io/docs/operators/1.4.0/full/deploying#proc-cluster-recovery-volume-str)의
-원래 리소스·식별 정보 전제를 확인한다. PV의 `spec.claimRef`와 PVC의
+전제 조건인 원래 리소스와 식별 정보를 확인한다. PV의 `spec.claimRef`와 PVC의
 `spec.volumeName`을 정확히 대응시키고, 원래 cluster ID·선언·인증 자료를 함께 보존해야
 한다. 이 실습은 그 전체 복구를 실행하거나 검증하지 않는다.
 

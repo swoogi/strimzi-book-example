@@ -3,8 +3,8 @@
 이 예제는 Strimzi 1.3.1과 Kafka 4.3.1로 시작해 Strimzi 1.4.0, Kafka 4.4.0,
 KRaft 메타데이터 4.4-IV2 순서로 업그레이드한다. Operator·CRD와 Kafka 바이너리,
 메타데이터 수준을 별도 단계로 바꾸며 `orders` 토픽의 이벤트가 계속 전송·소비되는지
-확인한다. 지원하지 않는 Kafka 버전을 너무 일찍 선언하는 실패도 전용 클러스터에서
-재현한다. Cluster Operator의 거부 상태와 Kafka Pod의 이름·UID·이미지를 확인한 뒤
+확인한다. 전용 클러스터에서는 기존 Operator가 아직 지원하지 않는 Kafka 버전을 먼저 선언해
+실패를 재현한다. Cluster Operator의 거부 상태와 Kafka Pod의 이름·UID·이미지를 확인한 뒤
 출발 선언을 다시 적용한다.
 
 ## 실행 조건과 고정한 지원 경로
@@ -103,7 +103,7 @@ bash record-state.sh recovered-1-3 1.3.1 4.3.1 4.3-IV0
 bash verify-traffic.sh recovered-1-3 too-early
 ```
 
-검증은 Cluster Operator가 방금 적용한 generation을 관찰했는지 확인한 뒤
+검증 스크립트는 Cluster Operator가 방금 적용한 generation을 관찰했는지 확인한 뒤
 `UnsupportedKafkaVersionException`과 실제 지원 목록을 읽는다. 실패 상태에서 Kafka
 Pod 이름·UID·image는 기준과 같아야 하고 새 이벤트의 승인과 소비가 계속돼야 한다.
 시작 선언을 다시 적용하면 `Ready=True`와 세 버전이 출발값으로 회복돼야 한다. 오류를 숨긴 채 다음
@@ -111,7 +111,7 @@ Pod 이름·UID·image는 기준과 같아야 하고 새 이벤트의 승인과 
 
 ## Operator와 CRD를 1.4.0으로 교체하기
 
-출발 때와 같은 설치 YAML 방식으로 공통 1.4.0 설치 파일을 교체한다.
+처음 설치할 때와 같은 방식으로 공통 1.4.0 설치 YAML을 적용해 기존 리소스를 교체한다.
 
 ```bash
 kubectl -n kafka replace -f ../common/strimzi-1.4.0/operator.yaml
@@ -140,8 +140,8 @@ bash verify-kafka-roll.sh kafka-4-4 operator-1-4 4.4.0 4.3-IV0
 `observe-roll.sh`는 Pod가 하나씩 사라지고 새 이미지로 돌아오는 전이를 출력한다. 완료
 시점에는 새 UID 3개, Ready Pod 3개, 4.4.0 이미지와 JAR, ISR 3을 확인한다. Kafka
 상태와 기능 출력은 Kafka 바이너리가 4.4.0이지만 finalized metadata는 여전히
-4.3-IV0임을 보여야 한다. 이 검토 구간이 바이너리 문제를 발견했을 때 4.3.1 복귀를
-판단할 마지막 지점이다. 실제 복귀 전에는 목표·현재 메타데이터 사이에 변경이
+4.3-IV0임을 보여야 한다. 바이너리에 문제가 있다면 이때가 4.3.1로 되돌릴지
+판단할 마지막 기회다. 실제 복귀 전에는 목표·현재 메타데이터 사이에 변경이
 없는지 Kafka 공식 문서로 다시 확인한다.
 
 ## 메타데이터를 확정하기
@@ -172,8 +172,8 @@ Kafka 4.3.1로 되돌리는 절차를 실행하지 않는다. 문제가 생기�
 
 `record-state.sh`는 명령 성공 여부와 함께 Kafka generation, Ready, 실제 이미지와 JAR,
 finalized metadata, ISR을 판정한다. `verify-traffic.sh`는 프로듀서 승인 집합과 컨슈머
-페이로드, 중복, 파티션별 커밋을 대조한다. 최대 승인 간격 30초는 단계별로 연속한 승인 로그가
-끊긴 시간을 제한하는 이 로컬 환경의 완료 조건이다. 프로듀서 프로세스 기동과 2초
+페이로드, 중복, 파티션별 커밋을 대조한다. 이 로컬 실습에서는 각 단계에서 연속한 두 승인 로그의
+간격이 최대 30초 이내여야 다음 단계로 넘어간다. 프로듀서 프로세스 기동과 2초
 대기도 포함하므로 운영 SLO나 전송 지연, 모든 클라이언트의 무중단을 뜻하지 않는다.
 
 2026-12-15 실행에서 승인·소비 ID를 Operator 교체 뒤 59건, 바이너리 교체 뒤 88건,

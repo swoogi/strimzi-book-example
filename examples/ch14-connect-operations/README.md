@@ -4,8 +4,8 @@
 전달한다. TLS와 SCRAM으로 보호한 Kafka에서 Connect 워커의 내부 토픽·그룹·CDC
 토픽 권한을 나눈다. 이어 커넥터를 일시 중지·중지·재시작하고 설정을 바꾸며,
 DB 장애에서 복구한 결과를 원본 행, Kafka 레코드, 저장된 소스 오프셋으로 확인한다.
-PostgreSQL에서는 계정·암호와 복제·테이블 권한을 확인한다. 이 로컬 실습은 DB 서버
-인증서의 TLS 신뢰 검증을 수행하지 않는다.
+PostgreSQL에서는 계정·암호와 복제·테이블 권한을 확인한다. 이 로컬 실습에서는 DB 서버의
+TLS 인증서를 신뢰할 수 있는지 검증하지 않는다.
 
 ## 사전 조건과 고정 사양
 
@@ -39,8 +39,8 @@ KafkaUser·내부 토픽·CDC 토픽·CLI·KafkaConnect·KafkaConnector는 만�
 운영 DB에 적용할 때는 서버 TLS와 접속 이름에 맞는 서버 인증서를 준비하고, CA
 인증서를 Connect 워커에 읽기 전용으로 제공한다. Debezium 커넥터에는
 `database.sslmode=verify-full`과 `database.sslrootcert`의 CA 파일 경로를 설정한다.
-잘못된 CA·서버 이름의 연결 거부, 올바른 설정으로 복구한 뒤 태스크 실행과 새 CDC
-레코드 도착은 운영 환경에서 별도로 확인한다. 이 예제의 실행·검증 결과에는 포함되지 않는다.
+운영 환경에서는 잘못된 CA나 서버 이름을 쓰면 연결이 거부되는지 따로 확인한다.
+올바른 설정으로 복구한 뒤에는 태스크가 실행되고 새 CDC 레코드가 도착하는지 확인한다. 이 예제의 실행·검증 결과에는 포함되지 않는다.
 
 <!-- snippet:start ch14-input-01 -->
 ```bash
@@ -181,9 +181,9 @@ bash inspect.sh db-security
 
 `KafkaConnect` 선언을 적용하고 Cluster Operator가 빌드 Pod와 워커 Pod를 배포할 때까지
 기다린 뒤 플러그인 목록을 확인한다. `Ready`는 워커가 준비됐다는 뜻이며, 플러그인 목록에
-PostgreSQL 커넥터 클래스가 있어야 워커 이미지가 플러그인을 인식했다고 판정할 수 있다.
-선언의 URL은 Debezium 버전을, SHA-512는 내려받은 플러그인 아카이브의
-무결성을 고정한다. YAML의 줄 끝 `\`는 긴 문자열을 공백 없이 이어 쓴다.
+PostgreSQL 커넥터 클래스가 있어야 워커가 플러그인을 인식했다고 판정할 수 있다.
+선언의 URL로 Debezium 버전을 고정하고 SHA-512로 내려받은 플러그인 아카이브의
+무결성을 확인한다. YAML의 줄 끝 `\`는 긴 문자열을 공백 없이 이어 쓴다.
 
 Kafka 4.4.0에서 이전 판의 Debezium 3.3.1.Final을 쓰면 플러그인 목록에 클래스가
 보여도 [태스크가 `Sanitizer`를 찾지 못해 실패한다](https://github.com/debezium/dbz/issues/2555).
@@ -331,7 +331,7 @@ bash inspect.sh records 4 1
 요청해 값이 바뀌지 않았는지 확인한다. 이 값과 Kafka 레코드 오프셋, DB 슬롯의 LSN을 같은
 숫자로 해석하지 않는다.
 
-두 상태 자체에는 안전한 중단 시간이 없다. Connect 운영자는 중단 예상 시간과 쓰기량을
+두 상태만으로는 얼마나 오래 중단해도 안전한지 알 수 없다. Connect 운영자는 중단 예상 시간과 쓰기량을
 DB 운영자와 공유하고, DB 운영자는 현재 WAL 위치와 슬롯의 `restart_lsn` 차이, 남은
 디스크와 슬롯 보존 정책을 관찰한다. 공간 확보를 위해 슬롯을 먼저 삭제하면 저장된 Connect
 오프셋이 있어도 같은 위치에서 재개하지 못할 수 있다.
@@ -433,8 +433,8 @@ kubectl -n kafka delete -f manifests/connector-missing.yaml
 <!-- snippet:end ch14-input-08 -->
 
 DB를 중단하면 워커와 커넥터 인스턴스가 남아 있어도 태스크가 실패할 수 있다. 먼저
-`inspect.sh status`에서 `KafkaConnect`는 `Ready`, 커넥터는 `RUNNING`, 태스크는 `FAILED`로
-갈린 상태와 PostgreSQL 연결 종료 원인을 확인한다.
+`inspect.sh status`에서 `KafkaConnect`는 `Ready`, 커넥터는 `RUNNING`, 태스크는 `FAILED`인지
+확인한다. PostgreSQL 연결이 끊긴 원인도 확인한다.
 
 <!-- snippet:start ch14-outage-observe -->
 ```bash
@@ -445,7 +445,7 @@ kubectl -n kafka scale deployment/orders-db --replicas=0 && \
 ```
 <!-- snippet:end ch14-outage-observe -->
 
-DB를 복구한 뒤 실패한 태스크의 소스 오프셋을 새로 목록화한다. Operator가 목록 요청
+DB를 복구한 뒤 실패한 태스크의 소스 오프셋 목록을 새로 요청한다. Operator가 목록 요청
 주석을 제거한 뒤 ConfigMap의
 내용과 `orders_slot`을 검사한다. `check-restart.sh`는 저장된
 `lsn_commit`·`lsn`과 슬롯의 `restart_lsn`·`confirmed_flush_lsn`, `wal_status`를 대조한다.
@@ -490,8 +490,8 @@ kubectl -n kafka scale deployment/orders-db --replicas=1 && \
 실패했다면 주석과 커넥터 상태를 조회한 뒤 남은 관찰을 이어 간다.
 
 마지막 `verify-records.sh`는 끝 위치 9와 오프셋 0~8의 주문 ID·연산·`amount` 포함 여부를
-모두 대조한다. 이어 source offset의 `lsn_commit`과 슬롯 `confirmed_flush_lsn`이 최종
-수렴 조회에서 일치하는지 확인한다. 이 두 값이 모든 시점에 항상 같다는 뜻은 아니다.
+모두 대조한다. 이어 source offset의 `lsn_commit`과 슬롯의 `confirmed_flush_lsn`이
+마지막 입력까지 처리한 뒤 일치하는지 확인한다. 이 두 값이 모든 시점에 항상 같다는 뜻은 아니다.
 
 전체 실습을 반복하려면 환경을 정리하고 새로 시작한다.
 

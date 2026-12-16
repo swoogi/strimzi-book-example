@@ -24,8 +24,8 @@
 1장에서는 빈 환경에서 kind 클러스터와 Operator, Kafka 관련 리소스를 차례로 구성한다.
 이 장에서는 `prepare.sh`가 조사할 시작 상태를 만든다. 1장의 `first-kafka`와 이 장의
 `model-kafka`는 각 장에서 같은 역할을 맡지만 서로 다른 클러스터에 존재한다. 장별
-클러스터와 연결 파일을 격리하려고 이름을 나눴다. 이 장의 JSON 메시지 3건도 독립 입력
-묶음을 식별하기 위한 입력이며 메시지 스키마 변경을 실습하는 단계가 아니다.
+클러스터와 연결 파일을 격리하려고 이름을 다르게 지정했다. 이 장의 입력 데이터를 구분하려고
+메시지 3건을 JSON 형식으로 작성했다. 메시지 스키마 변경은 실습하지 않는다.
 
 `prepare.sh`는 새 클러스터를 만들고 제공된 고정 Strimzi 설치 파일의 네임스페이스 참조를
 `strimzi-system`으로 바꾸어 적용한다. 이어 `kafka`의 RoleBinding을 적용하고 Cluster
@@ -64,13 +64,13 @@ kubectl config use-context kind-strimzi-ch02-model
    `retention.ms=7200000`으로 정상 변경한다.
 3. `inspect-scope.sh`로 설치 네임스페이스, 감시 설정, RoleBinding과 서비스
    계정 권한을 대조한다.
-4. 같은 `KafkaTopic` 파일을 먼저 `outside`에 적용한다. 15초의 관찰 구간 뒤
-   `inspect-outside-topic.sh`로 CR 저장, 빈 상태, 실제 토픽 부재를 확인한다.
+4. 같은 `KafkaTopic` 파일을 먼저 `outside`에 적용한다. 15초 뒤
+   `inspect-outside-topic.sh`로 CR이 저장됐지만 상태가 비어 있고 실제 토픽이 없는지 확인한다.
    이 사례는 감시와 RBAC 조건을 모두 만족하지 않으므로 두 결과를 함께 본다.
 5. `outside`의 CR을 삭제하고 같은 파일을 `kafka`에 적용한다. `Ready=True`와 실제
-   `outside-orders` 토픽 생성을 확인한다. 이동은 감시와 권한을 함께 만족시킨다.
-6. 파티션을 1개로 줄이는 선언을 저장하고 `Ready=False`, `NotSupported`, 실제 파티션
-   2개 유지와 Topic Operator 로그를 확인한다. Kubernetes 이벤트는 없을 수 있다.
+   `outside-orders` 토픽 생성을 확인한다. 이제 감시와 권한 조건을 모두 충족한다.
+6. 파티션을 1개로 줄이는 선언을 저장한 뒤 `Ready=False`, `NotSupported`와 Topic Operator
+   로그를 확인한다. 실제 파티션 수가 2개로 유지되는지도 확인한다. Kubernetes 이벤트는 없을 수 있다.
 7. 파티션 2개 선언으로 복구한다. 최신 세대가 `Ready=True`이고 실제 설정이 유지되며
    준비 단계의 메시지 3건을 다시 읽을 수 있어야 한다.
 8. `inspect-owners.sh`로 레이블 선택과 ownerReferences를 구분하고, 여러 관리 주체의
@@ -92,14 +92,14 @@ kubectl config use-context kind-strimzi-ch02-model
 | 복구 | `generation`과 `observedGeneration`이 같고 `Ready=True` | 설정 유지, 기존 메시지 3건 조회 |
 
 `kubectl apply`의 성공은 API 서버가 선언을 저장했다는 뜻이다. 감시 범위 밖 CR에는
-Ready 대기를 사용하지 않는다. Operator가 보지 않는 객체의 대기 시간 초과만 확인해도
-왜 처리되지 않았는지는 알 수 없기 때문이다. 설치 위치, 감시 설정, 서비스 계정 권한,
+Ready 대기를 사용하지 않는다. 대기 시간이 지났다는 사실만으로는 Operator가
+왜 CR을 처리하지 않았는지 알 수 없기 때문이다. 설치 위치, 감시 설정, 서비스 계정 권한,
 CR 상태와 실제 Kafka를 함께 대조한다.
 
 ## 보조 스크립트와 실패 진단
 
 모든 보조 스크립트는 전용 kubeconfig와 고정 컨텍스트를 사용한다. 조회와 대기만
-수행하며 CR 적용, 복구, 메시지 주입이나 삭제를 숨겨서 실행하지 않는다.
+수행한다. CR을 적용하거나 복구하지 않으며 메시지도 넣거나 삭제하지 않는다.
 
 | 스크립트 | 조회 내용 |
 |---|---|

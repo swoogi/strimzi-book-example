@@ -48,7 +48,7 @@ kubectl config use-context kind-strimzi-ch05-topic-management
 
 ## 실행 순서와 판정값
 
-1. `manifests/topic-policies.yaml`을 적용한다. `orders`는 시간 만료 세그먼트를
+1. `manifests/topic-policies.yaml`을 적용한다. `orders`는 보존 시간이 지난 세그먼트를
    삭제하고, `order-latest`는 같은 키의 최신 값을 남기는 압축 정책을 선언한다.
    `wait-topic.sh`로 현재 generation과 observedGeneration이 일치하고 Ready가
    `True`가 될 때까지 기다린다. 이어 `topic-state.sh`로 실제 Kafka 설정을 대조한다.
@@ -64,9 +64,9 @@ kubectl config use-context kind-strimzi-ch05-topic-management
    observedGeneration이 일치하고 Ready가 `True`가 된 뒤 새 메시지 1건을 쓰고 같은
    내용을 읽는다. 이 확인도 읽기 범위가 비어 있을 때 한 번만
    실행하며, 기존 레코드가 있으면 쓰기 전에 중단한다.
-4. `order-latest`가 비어 있는지 `observe-compaction.sh empty`로 확인한다. 키와 값을
-   `|`로 나눈 `data/order-latest-initial.txt`의 세 행을 **한 번의** Kafka console
-   producer 실행으로 보내고 `observe-compaction.sh before`에서 offset 0~2의 세 건과
+4. `order-latest`가 비어 있는지 `observe-compaction.sh empty`로 확인한다. `data/order-latest-initial.txt`에는
+   키와 값을 `|`로 구분한 세 행이 있다. Kafka console producer를 **한 번만** 실행해
+   세 행을 모두 보내고 `observe-compaction.sh before`에서 offset 0~2의 세 건과
    `order-001`의 과거·최신 값을 확인한다. 3초 기다린 뒤
    `data/order-latest-roll.txt`의 새 키 한 건을 보내 세그먼트를 전환한다.
    `observe-compaction.sh after`는 로그 끝 offset 4를 확인하고 최대 120초 동안
@@ -82,8 +82,8 @@ kubectl config use-context kind-strimzi-ch05-topic-management
    뒤에는 `changes/orders-grown.yaml`을 다시 적용하고 현재 generation과
    observedGeneration이 같고 Ready가 `True`인지 확인한다.
 6. Kafka CLI로 `legacy.orders`를 만들고 이벤트 1건을 쓴다. 실제 파티션·복제·설정을
-   먼저 확인한 다음 `manifests/legacy-orders-adopt.yaml`로 관리 책임을 KafkaTopic에
-   연결한다. 이 작업은 같은 Kafka 클러스터 안의 관리 방식만 바꾸며 다른 클러스터의
+   먼저 확인한 다음 `manifests/legacy-orders-adopt.yaml`로 KafkaTopic이 토픽을
+   관리하도록 한다. 이 작업은 같은 Kafka 클러스터 안의 관리 방식만 바꾸며 다른 클러스터의
    메시지를 옮기지 않는다.
 7. 같은 `spec.topicName`을 가리키는 `legacy-orders-shadow`를 적용한다. 새 리소스는
    `ResourceConflict`와 `Ready=False`가 된다. 두 리소스의 생성 시각과 조건을
@@ -110,12 +110,12 @@ kubectl config use-context kind-strimzi-ch05-topic-management
 |---|---|---|
 | 정책 생성 | generation과 observedGeneration 일치, `Ready=True` | 선언한 파티션·복제 계수·정책 설정 |
 | 보존 효과 | generation과 observedGeneration 일치, `Ready=True` 유지 | `orders:0:0`/`orders:0:3`에서 `orders:0:3`/`orders:0:3`으로 읽기 범위 변화 |
-| 키별 압축 | 관찰용 정책 세대 Ready 후 기본 정책 세대 Ready | 과거 `order-001` offset 0만 읽기 결과에서 사라지고, 최신 세 값은 원래 offset 1·2·3에 남음. 로그 끝 offset 4 |
+| 키별 압축 | 관찰용 정책을 적용한 세대와 기본 정책으로 복구한 세대가 차례로 Ready | 과거 `order-001` offset 0만 읽기 결과에서 사라지고, 최신 세 값은 원래 offset 1·2·3에 남음. 로그 끝 offset 4 |
 | 파티션 감소 | `Ready=False`, `NotSupported` | 파티션 2개 유지 |
 | 복제 계수 변경 | `Ready=False`, `NotSupported` | 복제 계수 2 유지 |
 | 중복 관리 | 새 CR만 `Ready=False`, `ResourceConflict` | 기존 토픽과 메시지 유지 |
 | 관리 해제 후 CR 삭제 | 삭제 전 `Unmanaged=True` | `legacy.orders`와 메시지 유지 |
-| 관리 중 CR 삭제 | CR 삭제 완료 | `orders` 토픽 부재 |
+| 관리 중 CR 삭제 | CR 삭제 완료 | `orders` 토픽이 사라짐 |
 
 `kubectl apply`의 `created`나 `configured`는 API 서버가 선언을 저장했다는 뜻이다.
 `wait-topic.sh`는 해당 세대가 처리됐는지 확인한다. 그래도 실제 Kafka 설정과 메시지의
@@ -125,7 +125,7 @@ kubectl config use-context kind-strimzi-ch05-topic-management
 observedGeneration과 conditions를 확인한다. 토픽 조회가 실패하면 Kafka 리소스와 CLI
 Pod가 준비됐는지, `KUBECONFIG`가 이 디렉터리의 파일인지 확인한다. 보존 관찰이
 실패하면 offset 출력과 `orders`의 파티션 수를 확인한다. 기존 offset을 자동으로 지우지 않으므로
-처음부터 반복하거나 메시지 전송 뒤 부분 실패를 복구하려면 전용 클러스터를 정리하고
+처음부터 반복하거나 메시지 전송 뒤 일부 단계가 실패해 복구해야 한다면 전용 클러스터를 정리하고
 다시 준비한다.
 
 이전 Strimzi 1.2.0 실행에서는 충돌한 KafkaTopic을 삭제한 뒤 같은 Topic Operator 프로세스에서

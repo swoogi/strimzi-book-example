@@ -1,9 +1,9 @@
 # 6장 KafkaUser와 접속 보안 실습
 
 이 예제는 클라이언트와 Kafka 브로커 사이의 통신을 TLS로 보호하고, SCRAM과 mTLS
-KafkaUser를 실제 클라이언트 설정에 연결한다. 정상 송수신을 기준으로 잘못된 신뢰,
-틀린 암호, ACL 거부를 구분하고 필요한 권한을 잠시 추가한 뒤 다시 최소 권한으로
-회수한다.
+KafkaUser를 실제 클라이언트 설정에 연결한다. 정상 송수신을 기준으로 서버 신뢰 실패,
+틀린 암호로 인한 인증 실패, ACL 거부를 구분한다. 필요한 권한을 잠시 추가했다가
+다시 회수해 최소 권한만 남긴다.
 
 ## 실행 조건과 시작 상태
 
@@ -56,17 +56,17 @@ kubectl config use-context kind-strimzi-ch06-users-security
    2건을 동기 전송한다. 끝 offset이 2 증가한 뒤 mTLS reader가 `delivery` 그룹으로
    같은 2건을 정확히 읽어야 한다. 한 번만 실행하며 부분 실패 뒤에는 새 전용
    클러스터로 다시 시작한다.
-5. 잘못된 서버 신뢰와 틀린 SCRAM 암호를 차례로 실행한다. 각 스크립트는 실패용
-   고유 메시지 1건의 전송을 시도하고 프로듀서의 비정상 종료와 예상
-   오류 계층, 전후 끝 offset 불변을 모두 요구한다. 조회 전용 명령이 아니다.
+5. 서버 신뢰 설정과 SCRAM 암호를 차례로 잘못 지정한다. 각 스크립트는 실패 검증용
+   고유 메시지 1건의 전송을 시도한다. 프로듀서가 비정상 종료하고 예상한 계층에서
+   오류가 발생하며 전송 전후의 끝 offset이 같아야 한다. 조회 전용 명령이 아니다.
 6. 서버 신뢰와 SCRAM 암호 실패 뒤 올바른 `writer.properties`를 다시 선택한다.
    SCRAM으로 고유 메시지 1건을 보내고 mTLS `delivery` 그룹으로 같은 메시지를 읽어
    정상 설정으로 복구됐는지 확인한다. 암호를 재발급하거나 ACL을 바꾸지 않는다.
 7. mTLS reader의 무단 쓰기를 실행한다. 정상 인증서를 사용해도 `orders`의
    `Write`가 없으므로 `TopicAuthorizationException`이 나고 offset은 유지돼야 한다.
 8. reader에 `Write`를 임시로 추가한다. KafkaUser의 generation과 observedGeneration이
-   같고 Ready가 `True`가 된 뒤 mTLS로 메시지 1건을 쓴다. 끝 offset 1 증가와 정확한
-   내용을 확인한다.
+   같고 Ready가 `True`가 된 뒤 mTLS로 메시지 1건을 쓴다. 끝 offset이 1 증가하고 메시지 내용이
+   입력과 일치하는지 확인한다.
 9. 원래 reader 선언을 다시 적용해 `Write`를 회수한다. `delivery` 그룹이 새 메시지를
    읽고, 같은 mTLS 쓰기 시도가 다시 `TopicAuthorizationException`으로 거부되며
    offset이 유지돼야 한다.
@@ -95,7 +95,7 @@ bash wait-user.sh host-reader
 
 새 터미널 두 개에서 각각 아래 명령을 실행한 채 둔다. 첫째는 부트스트랩 Service,
 둘째는 브로커 0 Service로 가는 전용 포워드다. `--address localhost`는 이 컴퓨터의
-로컬 바인딩만 사용한다. 포워드는 준비 스크립트가 상주 실행하지 않는다.
+로컬 바인딩만 사용한다. 준비 스크립트는 포워드를 실행한 상태로 유지하지 않는다.
 
 ```bash
 cd examples/ch06-users-security
@@ -125,10 +125,10 @@ bash prepare-host-client.sh
 bash verify-host-write.sh normal
 ```
 
-메타데이터는 `localhost:19095`에서 인증되어 broker 0을 `localhost:19096`으로
-받아야 한다. 정상 쓰기는 offset 4→5, 별도 `host-delivery` 그룹의 같은 레코드
-읽기로 판정한다. 다음 네 명령은 각 실패 입력을 실제로 쓰려고 시도하고 전후 끝
-offset 5 불변을 검사한다. 각 시도 앞뒤에 정상 메타데이터 조회로 터널과 기준
+호스트 클라이언트는 `localhost:19095`에 접속해 인증한 뒤 메타데이터에서 broker 0의 주소로
+`localhost:19096`을 받아야 한다. 정상 쓰기는 offset 4→5, 별도 `host-delivery` 그룹의 같은 레코드
+읽기로 판정한다. 다음 네 명령은 각각 실패 검증용 입력을 실제로 쓰려고 시도한 뒤 전송 전후의 끝
+offset이 5로 유지되는지 검사한다. 각 시도 앞뒤에 정상 메타데이터 조회로 터널과 기준
 자격 증명이 살아 있음을 확인한다.
 
 ```bash
@@ -161,7 +161,7 @@ SCRAM 암호와 JAAS, mTLS 개인 키는 호스트에 저장하지 않고 화면
 정리 시 삭제한다. Pod와 전용 클러스터를 삭제하면 `/tmp/security`의 파생 파일도
 함께 사라진다.
 
-TLS 서버 이름 검증은 끄지 않는다. 클라이언트는 같은 네임스페이스의 짧은 Service DNS
+TLS 호스트 이름 검증은 끄지 않는다. 클라이언트는 같은 네임스페이스의 짧은 Service DNS
 `commerce-kafka-kafka-bootstrap`로 접속하고
 `ssl.endpoint.identification.algorithm=https`를 유지한다. Kafka 리소스 상태에는 정규화된
 주소 `commerce-kafka-kafka-bootstrap.kafka.svc`가 나타난다. IP나 다른 별칭을
@@ -177,8 +177,8 @@ TLS 서버 이름 검증은 끄지 않는다. 클라이언트는 같은 네임�
 
 `kubectl apply` 성공은 선언이 API에 저장됐다는 뜻이다. Kafka와 KafkaUser의 현재
 `generation`과 `observedGeneration`이 같고 Ready가 `True`인지 확인한 뒤 실제 Kafka
-클라이언트 결과를 확인한다. TLS 실패를 ACL 추가로 해결하거나 권한 거부를 서버 이름
-검증 해제로 우회하지 않는다.
+클라이언트 결과를 확인한다. TLS 실패를 ACL 추가로 해결하거나 권한 거부를 피하려고 TLS 호스트 이름
+검증을 끄지 않는다.
 
 전체 명령은 [commands.sh](commands.sh)에 본문 순서로 정리돼 있다. 이 파일은 참조용이라
 통째로 실행하면 중단한다.

@@ -29,8 +29,8 @@ Pod는 컨트롤 플레인에 고정해 워커 유지보수 중에도 조정 주
 
 볼륨 확장에는 고정한 OpenEBS Rawfile LocalPV 0.15.1을 쓴다. 이 드라이버는
 pre-v1/experimental 단계이며 hostname에 묶인 노드 로컬 볼륨을 만든다. ext4 온라인
-확장과 노드 복귀 경계를 작은 kind 환경에서 재현하려는 선택이다. 운영 스토리지의 일반
-권장으로 사용하지 않는다. 렌더링 원본과 체크섬은 [vendor/README.md](vendor/README.md)에
+확장과 원래 노드로 복귀해야 하는 제약을 작은 kind 환경에서 재현하려고 선택했다.
+운영 환경에 일반적으로 권장하는 스토리지는 아니다. 렌더링 원본과 체크섬은 [vendor/README.md](vendor/README.md)에
 기록했다.
 
 <!-- snippet:start ch09m-input-01 -->
@@ -59,7 +59,7 @@ Kafka Pod의 `df -B1` 용량, ISR 3, SCRAM 쓰기와 mTLS 읽기가 모두 확�
 | Kafka | 토픽 설정, ISR, 파티션별 끝 offset | 레코드 내용과 클라이언트 신뢰는 보여 주지 않는다 |
 | 서비스 | 인증된 프로듀서·컨슈머의 새 이벤트 왕복 | 어떤 선언과 복제 상태에서 성공했는지 함께 기록해야 한다 |
 
-먼저 안정 상태의 generation과 Kafka Pod UID를 저장한다. 조정을 멈추고 보존 주기 검사
+먼저 안정 상태의 generation과 Kafka Pod UID를 저장한다. 조정을 멈추고 로그 보존 검사
 간격을 240초로 바꾸면 `generation`은 증가하지만 `observedGeneration`과 UID는 그대로여야
 한다.
 
@@ -118,8 +118,8 @@ cert/key generation, node certificate Secret 3개와 실제 PEM, 이전 CA 항�
 
 키 교체는 신뢰 묶음을 먼저 배포한 뒤 새 키가 서명한 서버 인증서로 전환하는 여러
 롤링 단계를 거칠 수 있다. 첫 Pod UID 변경이나 일부 브로커의 새 issuer만 보고 끝났다고
-판정하지 않는다. 최종 세대·node certificate·old CA 제거가 모두 맞은 뒤 이전 신뢰가
-TLS 인증서 오류로 거부돼야 한다. 그 다음 현재 CA를 애플리케이션 신뢰 파일에 배포하고
+판정하지 않는다. 최종 세대와 노드 인증서가 예상과 일치하고 이전 CA가 제거된 뒤에는 이전 신뢰 파일로
+연결을 시도하면 TLS 인증서 오류로 거부돼야 한다. 그 다음 현재 CA를 애플리케이션 신뢰 파일에 배포하고
 재접속한다.
 
 <!-- snippet:start ch09m-input-05 -->
@@ -141,7 +141,7 @@ Secret에 이전 CA와 새 CA가 함께 들어갈 수 있다. 키 교체를 요�
 이전 CA 제거까지 오류율을 관찰한다. `maintenanceTimeWindows`는 교체 시작 시각을 조정하지만
 외부 클라이언트의 truststore 갱신을 대신하거나 전환 중간에 수동 승인 단계를 만들지는 않는다.
 
-이 실습의 클라이언트 Pod는 이전 신뢰의 최종 실패와 현재 CA 재접속만 확인했다. 여러
+이 실습에서는 최종 전환 뒤 클라이언트 Pod가 이전 신뢰 파일로 연결하지 못하고 현재 CA로 재접속하는 것만 확인했다. 여러
 클라이언트에 전환 묶음을 배포하는 과정은 실행하지 않았다. mTLS 사용자의 인증서는 clients
 CA가 서명하므로 Cluster CA 키 교체와는 별개의 수명 주기를 가진다.
 
@@ -161,8 +161,8 @@ bash storage-snapshot.sh after-expand
 ```
 <!-- snippet:end ch09m-input-06 -->
 
-완료하려면 PVC 3개의 request/status가 512Mi에서 768Mi로 바뀌고 마운트 3개의 실제 byte
-용량 증가를 모두 요구한다. `Resizing` 또는 `FileSystemResizePending`이 남아 있으면
+확장이 끝나려면 PVC 3개의 request/status가 512Mi에서 768Mi로 바뀌고 마운트한 파일시스템
+3개의 실제 용량도 바이트 단위로 확인했을 때 모두 늘어야 한다. `Resizing` 또는 `FileSystemResizePending`이 남아 있으면
 기다린다. Strimzi 1.4.0은 PVC가 `FileSystemResizePending=True`일 때 해당 Pod의
 파일시스템 확장 롤링을 요청한다. Rawfile ext4가 온라인으로 먼저 확장되면 Pod를 교체하지
 않고 확장이 끝날 수 있으므로 UID와 resize event를 실제 결과로 남긴다. 마지막에는
@@ -187,8 +187,8 @@ bash verify-second-eviction.sh 1
 첫 drain의 성공과 Kafka 복제본 3개의 회복은 서로 다른 완료 조건이다. 복제본이 2개인
 동안 Kafka PDB의 `disruptionsAllowed=0`은 두 번째 브로커 축출을 막는다. 이때 0이 아닌
 종료 코드가 예상 결과이며 스크립트는 곧바로 두 번째 노드를 uncordon한다. `Ready=False`나
-Pending 자체를 무조건 실패로 해석하지 않고, 계획한 전이인지 시간 예산 초과인지,
-ISR·이벤트 내용 판정이 실패했는지 구분한다.
+Pending 자체를 무조건 실패로 해석하지 않고, 계획한 상태 변화인지, 제한 시간을 넘겼는지,
+ISR과 이벤트 내용이 예상과 다른지 구분한다.
 
 첫 워커는 cordon한 채 kind의 해당 워커 Docker 컨테이너만 재시작한다. 이 조작은
 물리 호스트 장애 시험이 아니라 계획된 Kubernetes 노드 재시작의 실습 모형이다.
@@ -237,8 +237,8 @@ unset KUBECONFIG
 ```
 <!-- snippet:end ch09m-input-09 -->
 
-정리 스크립트는 Kafka를 먼저 삭제하고 기록한 PV 각각의 삭제, 해당 worker의 정확한
-backing file 부재와 빈 `losetup -j` 결과를 확인한다. 그 다음 Rawfile manifest와 두
+정리 스크립트는 Kafka를 먼저 삭제한다. 기록한 PV가 각각 삭제됐는지, 해당 worker에서
+그 PV의 backing file이 사라졌는지, `losetup -j` 결과가 비었는지 확인한다. 그 다음 Rawfile manifest와 두
 네임스페이스, 전용 kind 클러스터, kubeconfig와 실행 상태를 삭제한다. `losetup -D`나
 광범위한 loop 삭제를 사용하지 않으며 다른 클러스터와 Docker 이미지 캐시는 건드리지
 않는다.

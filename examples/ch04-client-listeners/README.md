@@ -52,7 +52,7 @@ kubectl config use-context kind-strimzi-ch04-listeners
 ## 내부 리스너 확인
 
 내부 부트스트랩은 `commerce-kafka-kafka-bootstrap:9092`다. 첫 스크립트는 Pod에서
-부트스트랩한 뒤 메타데이터에 브로커 0과 1의 Service DNS가 모두 있는지 검사한다.
+부트스트랩 주소로 접속한 뒤 메타데이터에 브로커 0과 1의 Service DNS가 모두 있는지 검사한다.
 두 번째 스크립트는 전송 직전 끝 오프셋부터 내부 리스너로 고유 레코드 3건을 보내고,
 같은 구간을 읽어 내용과 오프셋 증가를 대조한다.
 
@@ -63,8 +63,8 @@ bash verify-internal.sh
 ```
 <!-- snippet:end ch04l-input-03 -->
 
-정상 완료에는 브로커 주소 2개, producer 종료 상태 0, 오프셋 3 증가, 입력과 소비
-내용의 일치가 모두 필요하다. 스크립트를 다시 실행하면 같은 값의 레코드 3건이 추가되며,
+정상적으로 끝나려면 브로커 주소 2개가 표시되고 producer 종료 상태가 0이어야 한다.
+오프셋이 3 증가하고 소비한 내용도 입력과 일치해야 한다. 스크립트를 다시 실행하면 같은 값의 레코드 3건이 추가되며,
 이번 실행의 시작 오프셋부터 다시 대조한다.
 
 ## 외부 NodePort 리스너 추가
@@ -96,8 +96,8 @@ bash wait-kafka.sh "$generation"
 JSON 스냅샷에서 세 상태를 다시 판정한다. 다른 터미널에서 Kafka 선언을 바꾸면
 generation 불일치로 종료한다.
 
-이제 실제 Service와 호스트가 받은 메타데이터를 확인한다. TCP probe의 local·peer는
-hostPort가 열렸다는 보조 관찰이다. Kafka 성공은 이어지는 MetadataResponse와 송수신으로
+이제 실제 Service와 호스트가 받은 메타데이터를 확인한다. TCP probe의 local·peer로는
+hostPort가 열렸는지 확인한다. Kafka에 제대로 연결됐는지는 이어지는 MetadataResponse와 송수신으로
 판정한다. Kafka 상태의 외부 부트스트랩 `127.0.0.1:30092`는 `advertisedHost`와 NodePort를 합친 값이다.
 macOS 클라이언트는 `127.0.0.1:19092`로 시작한다.
 
@@ -130,8 +130,8 @@ bash wait-kafka.sh "$generation"
 <!-- snippet:end ch04l-input-06 -->
 
 다음 조회는 부트스트랩 포트에서 Kafka MetadataResponse를 직접 읽는다. 이 조회가
-성공하고 브로커 주소가 `19993`, `19994`로 바뀌어야 다음 프로듀서 실패를 광고 주소
-문제로 연결할 수 있다. 보조 스크립트는 두 포트가 닫혔는지도 다시 확인한다.
+성공하고 브로커 주소가 `19993`, `19994`로 바뀌어야 뒤이어 프로듀서가 전송에 실패한 원인을 광고 주소
+문제로 좁힐 수 있다. 보조 스크립트는 두 포트가 닫혔는지도 다시 확인한다.
 
 <!-- snippet:start ch04l-input-07 -->
 ```bash
@@ -141,7 +141,7 @@ bash verify-rejected-host-write.sh
 <!-- snippet:end ch04l-input-07 -->
 
 호스트 프로듀서는 브로커 주소에서 `ECONNREFUSED` 또는 연결할 노드가 없다는 오류로
-비정상 종료해야 한다. 검증 스크립트는 전후 내부 끝 오프셋이 같고 실패 전용 레코드가
+비정상 종료해야 한다. 검증 스크립트는 전송 전후의 내부 끝 오프셋이 같고 실패 검증용 레코드가
 토픽에 없는지도 검사한다. 부트스트랩 TCP가 열렸다는 사실만으로 전송 성공을 판단하지 않는다.
 
 ## 정상 주소로 복구

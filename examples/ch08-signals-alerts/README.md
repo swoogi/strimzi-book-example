@@ -45,7 +45,7 @@ kubectl config use-context kind-strimzi-ch08-signals-alerts
 
 ## 2. 기준 입력과 소비
 
-`traffic.sh seed`는 빈 토픽·그룹 부재를 요구하며 입력 3건의 내용·순서를 정확히 대조한다.
+`traffic.sh seed`는 토픽이 비어 있고 그룹이 없을 때만 실행한다. 입력 3건의 내용과 순서를 수신 결과와 대조한다.
 커밋 위치/끝 오프셋/lag는 3/3/0이어야 한다. `replicas`의 ISR에는 두 브로커가 있어야 한다.
 
 <!-- snippet:start ch08s-input-02 -->
@@ -57,14 +57,14 @@ bash traffic.sh replicas
 
 ## 3. 알림 규칙 검사와 적용
 
-파일을 검사한 뒤 ConfigMap을 적용한다. `reload-rules.sh`는 투영 파일의 일치, HUP 뒤
-새 reload 시각과 성공 값, 9개 규칙의 health, Pod·프로세스 불변을 확인한다. 이후
+파일을 검사한 뒤 ConfigMap을 적용한다. `reload-rules.sh`는 Pod에 투영된 파일이 원본과 같은지 확인한다.
+HUP 뒤에는 규칙을 다시 불러온 시각과 성공 값, 9개 규칙의 health를 확인하고 Pod와 프로세스가 그대로인지 점검한다. 이후
 기준선은 규칙이 로드된 채 inactive이고 원인 지표도 정상이어야 한다. `for: 30s`에
 수집·평가 주기의 시간이 더해지므로 입력 30초 뒤 firing을 보장하지 않는다.
 
 `promtool test rules`가 `monitoring/collection.test.yml`의 합성 표본으로 두 규칙을 검사한다.
 `up=1`이어도 Extra Metrics가 Kafka에서 새 값을 읽지 못하면 이전 lag가 남는다.
-`sova_last_successful_collection_timestamp_seconds`가 90초 넘게 지났는지,
+`sova_last_successful_collection_timestamp_seconds`가 가리키는 마지막 성공 시각부터 90초가 넘었는지,
 `sova_collection_failures_total`이 최근 2분간 늘었는지 따로 본다. 이 조건이 각각
 30초 지속되면 `ExtraMetricsStale`과 `ExtraMetricsCollectionFailing`이 발생한다.
 성공 시각이 갱신되고 최근 실패 증가량이 0으로 돌아오는 경우도 검사한다.
@@ -95,7 +95,7 @@ bash verify-lag-state.sh 3 3 0 inactive
 
 ## 4. 소비 적체 발생
 
-소비자가 없는 상태에서 고유 eventId의 1,200건을 추가한다. 커밋 3은 그대로이고
+컨슈머를 실행하지 않은 채 eventId가 서로 다른 레코드 1,200건을 추가한다. 커밋 3은 그대로이고
 끝 위치 1,203·CLI와 Extra Metrics lag 1,200, pending→firing을 확인한다. ISR·URP를
 함께 읽으며 소비 적체만으로 브로커 복제 장애를 결론 내리지 않는다.
 
@@ -125,7 +125,7 @@ bash verify-lag-state.sh 1203 1203 0 inactive
 ## 6. 제한된 실제 공간 변화
 
 브로커 0 PVC의 `/volume/.ch08-space-probe.bin`에 실제 블록을 할당한 64MiB 파일만 만든다.
-기존 파일·심볼릭 링크와 작은 가용 공간은 거부한다. 출력된 PVC·PV 연결, 실제 df와
+같은 경로에 파일이나 심볼릭 링크가 있거나 가용 공간이 부족하면 중단한다. 출력된 PVC·PV 연결, 실제 df와
 Prometheus capacity·used·available, ratio < 0.95를 확인하고 공간 알림이 pending에서
 firing으로 바뀌는지 관찰한다. 0.95는 이 작은 변화의 실습 전용 임계값이며 운영 권고가
 아니다. 브로커 1에는 같은 알림이 없어야 한다.
@@ -171,8 +171,8 @@ bash traffic.sh replicas
 
 ## 9. 수집 복구
 
-원래 job·포트를 되돌리고 설정을 다시 불러온 시각의 증가, `up=1`, lag 표본의 실제 0과
-수집 실패 알림의 해제를 확인한다.
+job과 포트를 원래대로 되돌리고 설정을 다시 불러온 시각이 갱신됐는지 확인한다. `up=1`이고
+lag 표본의 실제 값이 0이며 수집 실패 알림이 해제됐는지 확인한다.
 
 <!-- snippet:start ch08s-input-09 -->
 ```bash
@@ -214,7 +214,7 @@ bash verify-baseline.sh
 `set-scrape.sh drop-used`는 Prometheus kubelet job에서 namespace `kafka`의 브로커 0
 PVC `used_bytes`만 수집한 뒤 저장하기 직전에 제외한다. kubelet 원본 통계와 PVC·Pod는 변경하지 않는다.
 보조 스크립트는 생성한 설정 전체와 Pod의 projected file을 비교하고 `promtool` 검사 뒤
-SIGHUP으로 다시 불러온다. reload 시각 증가와 Pod·프로세스 불변도 확인한다.
+SIGHUP으로 다시 불러온다. reload 시각이 갱신되고 Pod와 프로세스는 그대로인지도 확인한다.
 
 `verify-pvc-stats-missing.sh`는 kubelet·KSM의 `up=1`, 두 PVC의 API/KSM Bound와
 브로커 Pod claim, raw kubelet의 세 표본, Prometheus 표본과 부재 원인 식을 출력한다.
@@ -255,8 +255,8 @@ bash verify-baseline.sh
 ```
 <!-- snippet:end ch08s-input-11b -->
 
-실제 PVC의 used 값은 이 검증에서 0이 아니었다. `vector(0)`은 값 0이 있는 표본이고
-`absent(vector(0))`은 빈 결과라는 의미 확인은 실제 PVC 표본·알림 검증과 구분한다.
+실제 PVC의 used 값은 이 검증에서 0이 아니었다. `vector(0)`은 값이 0인 표본을 반환하고
+`absent(vector(0))`은 빈 결과를 반환한다. 이 두 식의 의미는 실제 PVC 표본과 알림을 검증하는 과정과 별도로 확인한다.
 
 ## 14. 실습 정리
 

@@ -145,7 +145,7 @@ proposal_evidence="$PWD/results/proposals/manual-$(date +%Y%m%dT%H%M%S)" &&
 ## 5. 승인과 서비스 확인
 
 두 번째 터미널에서 다음 명령을 시작한다. 이 도구는 새 소비 그룹으로 선행 20,000건을
-읽고 커밋·지연 0을 확인한 뒤 같은 준비·검증 도구로 제안을 다시 갱신한다. 승인
+읽고 소비 위치가 커밋됐는지, 지연이 0인지 확인한 뒤 같은 준비·검증 도구로 제안을 다시 갱신한다. 승인
 직전의 원문과 세션 연결은 `results/movement-run-1/proposal/`에 남는다. 새 그룹의 내부 토픽과 메트릭이
 준비되기 전의 제안을 그대로 승인하지 않기 위한 단계다. 새 세션의 이동량이 양수이고
 모델 포함률이 100%일 때에만 승인 명령을 화면에 표시한다. 첫 실행 ID는 `run-1`이며,
@@ -162,9 +162,9 @@ python3 observe-movement.py run-1
 
 `Ready to approve session`과 이동량이 표시되면 원래 터미널에서 아래 명령을 직접
 실행한다. 그 전에 `ProposalReady`·제안 내용·모델과 `orders`의 기존 배치를 다시
-검토한다. 관찰 도구는 승인 전이 뒤 `Rebalancing`과 `orders`의 동일 파티션에 표시된
-`Adding Replicas`·`Removing Replicas`를 연속 표본으로 읽고, 그 창 안의 같은
-값·토픽·파티션·오프셋에 대한 프로듀서 ACK와 live 소비 기록을 대조한다.
+검토한다. 관찰 도구는 승인 뒤 `Rebalancing` 상태에서 `orders`의 동일 파티션에 표시된
+`Adding Replicas`·`Removing Replicas`를 연속해서 확인한다. 두 조회 사이에 기록된
+프로듀서 ACK와 live 소비 기록의 값·토픽·파티션·오프셋이 일치하는지 대조한다.
 
 ```bash
 kubectl -n kafka annotate kafkarebalance add-broker-3 \
@@ -184,7 +184,7 @@ bash inspect.sh metrics
 해당 실행의 `producer.jsonl`이 비었음을 확인한 경우에만, 실패 로그와 `results/`를
 보존한다. Cruise Control의 모델 상태·로그를 진단하고 전용 `kafka-client` Pod의
 이전 소비 프로세스를 종료한 뒤 새 실행 ID(예: `run-2`)로 기준선부터 다시 확인한다.
-새 시도도 완전한 모델 창·새 세션·양수 이동량을 통과해야 승인한다. 이미 30건을
+다시 시도할 때도 모델 창이 완전하고 새 세션의 이동량이 양수여야 승인한다. 이미 30건을
 보냈거나 끝 위치가 늘었다면 같은 클러스터에서 재전송하지 않는다.
 전송 전 실패 조건이 모두 맞을 때의 전용 클라이언트 재시작 명령은 다음과 같다.
 
@@ -245,10 +245,10 @@ bash inspect.sh replicas
 bash traffic.sh roundtrip post-scale
 ```
 
-대기 도구는 노드 풀의 현재 `nodeIds=[0,1]`, 원하는 수와 준비 수 2, 3번 Pod 부재를
-확인한다. 또한 `Kafka` 리소스의 observedGeneration이 현재 세대와 같고 `Ready=True`인지
-확인한다. 마지막 왕복은 축소 뒤 고유 이벤트 1건을 추가해 정확한 내용 1건, 전체
-20,031건의 새 소비 그룹 위치, 파티션 6개의 지연 합계 0을 다시 확인한다.
+대기 도구는 노드 풀의 현재 `nodeIds=[0,1]`을 확인한다. 선언한 브로커 수와 준비된 브로커 수가
+모두 2이고 3번 Pod가 없는지도 확인한다. 또한 `Kafka` 리소스의 observedGeneration이 현재 세대와 같고 `Ready=True`인지
+확인한다. 마지막으로 축소 뒤 고유 이벤트 1건을 추가하고 같은 내용이 정확히 1건인지 확인한다.
+새 소비 그룹의 위치가 전체 20,031건을 읽은 결과와 맞는지, 파티션 6개의 지연 합계가 0인지도 확인한다.
 `deleteClaim: false`이므로 3번 PVC는 kind 클러스터를 정리하기 전까지 남을 수 있다.
 
 진행 중 재배치에는 `strimzi.io/rebalance=stop`을 사용할 수 있다. stop은 현재 이동

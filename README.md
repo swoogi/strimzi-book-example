@@ -8,7 +8,7 @@ Kubernetes에서 Strimzi로 Apache Kafka를 설치하고 운영하는 책의 1~1
 [영문판 《Operating Apache Kafka® with Strimzi™》 · Leanpub](https://leanpub.com/strimzikafka)
 
 ```bash
-git clone --branch strimzi-1.4.0-kafka-4.4.0 https://github.com/swoogi/strimzi-book-example.git
+git clone --branch strimzi-1.4.0-kafka-4.4.0-r2 https://github.com/swoogi/strimzi-book-example.git
 cd strimzi-book-example
 ```
 

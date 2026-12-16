@@ -1,7 +1,8 @@
 # 15장 실습: HTTP Bridge 운영
 
-HTTP 클라이언트가 Bridge 프로세스에 주문 이벤트 전송을 요청하고, Bridge 소비
-인스턴스(consumer instance)를 생성해 구독·조회·명시 커밋한다. 인스턴스를 삭제한 뒤
+HTTP 클라이언트가 Bridge 프로세스에 주문 이벤트 전송을 요청한다. 이어 Bridge 소비
+인스턴스(consumer instance)를 만들어 토픽을 구독하고 레코드를 조회한 뒤 소비 위치를
+명시적으로 커밋한다. 인스턴스를 삭제한 뒤
 같은 Kafka 컨슈머 그룹 ID로 다시 만들어 Kafka에 커밋된 위치부터 재개한다. HTTP 요청
 검증 오류와 Kafka 권한 오류는 HTTP 상태와 레코드별 결과에서 구분한다.
 
@@ -16,8 +17,7 @@ HTTP 클라이언트가 Bridge 프로세스에 주문 이벤트 전송을 요청
   실제 자원 사용량은 환경에 따라 달라진다.
 - 전용 클러스터 `strimzi-ch15`, 네임스페이스 `kafka`, `.kubeconfig`를 사용한다.
 - Bridge 프로세스 안의 Kafka 클라이언트가 브로커에 연결할 때 TLS와 SCRAM-SHA-512를
-  사용한다. `bridge-client`는 `orders`
-  읽기·쓰기와 `delivery-http-group` 읽기만 허용한다.
+  사용한다. `bridge-client`에는 `orders` 읽기·쓰기와 `delivery-http-group` 읽기만 허용한다.
 - `kafka-observer`는 토픽 끝 위치와 그룹 커밋 위치를 읽는 CLI 전용 사용자다.
 - Bridge 서비스는 ClusterIP다. 호스트에서는 기본적으로 `127.0.0.1:18080`에 포트
   포워딩을 열어 접근한다. Bridge 1.3.0 앞에 인증이 필요한 환경에서는 별도 게이트웨이가 HTTP 호출자
@@ -133,7 +133,7 @@ kubectl -n kafka exec kafka-client -- \
 ```
 <!-- snippet:end ch15-input-02 -->
 
-별도 터미널에서 다음 명령을 유지한다.
+별도 터미널에서 다음 명령을 실행하고 포트 포워딩을 유지한다.
 
 <!-- snippet:start ch15-input-03 -->
 ```bash
@@ -216,8 +216,8 @@ curl --max-time 15 -fsS -i \
 <!-- snippet:end ch15-input-07 -->
 
 실습에서는 세 레코드를 모두 확인한 뒤 현재 위치를 명시적으로 커밋한다. 빈 JSON 객체는
-파티션별 오프셋을 지정하지 않으므로, Bridge의 Kafka 컨슈머는 지금까지 조회해 전진한
-모든 할당 파티션의 현재 위치를 한꺼번에 커밋한다. 운영 애플리케이션은 외부 시스템에
+파티션별 오프셋을 지정하지 않으므로, Bridge의 Kafka 컨슈머는 할당받은 모든 파티션에서
+지금까지 조회한 결과에 따라 현재 위치를 한꺼번에 커밋한다. 운영 애플리케이션은 외부 시스템에
 일부 레코드만 반영한 상태에서 이 요청을 보내지 않아야 한다. HTTP 204와 Kafka 그룹의
 `CURRENT-OFFSET=3`,
 `LOG-END-OFFSET=3`, `LAG=0`을 확인한다.
@@ -238,7 +238,7 @@ kubectl -n kafka exec kafka-client -- \
 ## 인스턴스 삭제 뒤 같은 그룹에서 재개
 
 인스턴스를 삭제하면 Bridge 프로세스 메모리의 소비 인스턴스와 구독이 사라진다.
-삭제는 HTTP 204이고, 예전 URL의 조회는 404다. Kafka의 그룹 커밋 위치와 토픽 레코드는
+삭제 요청에는 HTTP 204가, 예전 URL로 보낸 조회 요청에는 404가 돌아온다. Kafka의 그룹 커밋 위치와 토픽 레코드는
 삭제되지 않는다. 운영에서 비활성 만료를 설정해도 HTTP 클라이언트는 404를 받으면
 인스턴스와 구독을 다시 만들어야 한다.
 
@@ -287,7 +287,7 @@ curl --max-time 15 -fsS -i \
 <!-- snippet:end ch15-input-10c -->
 
 네 번째 레코드를 읽은 뒤 다시 커밋한다. 그룹 커밋 위치와 토픽 끝 오프셋은 4, 지연은
-0이어야 한다. 이 값은 Kafka 위치를 확인하며 외부 처리 결과 자체를 증명하지는 않는다.
+0이어야 한다. 이 값으로 Kafka의 소비 위치는 확인할 수 있지만 외부 시스템의 처리 결과는 알 수 없다.
 
 <!-- snippet:start ch15-input-11 -->
 ```bash

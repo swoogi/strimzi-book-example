@@ -49,8 +49,8 @@ kubectl config use-context kind-strimzi-ch07-metrics-monitoring
 ## 실행 순서와 판정값
 
 1. `kafka-metrics` ConfigMap과 `changes/kafka-metrics.yaml`을 적용한다. Kafka는 JMX
-   Prometheus Exporter를 사용한다. Extra Metrics가 lag 시계열을 만드는 범위는
-   전체 이름이 `orders`·`delivery`인 토픽·그룹으로 좁힌다. `spec.extraMetrics`의
+   Prometheus Exporter를 사용한다. Extra Metrics는 토픽 이름이 `orders`이고 그룹 이름이
+   `delivery`일 때만 lag 시계열을 만든다. 두 이름 모두 전체가 일치해야 한다. `spec.extraMetrics`의
    `prometheusEndpoint: {}`로 수집 포트를 연다. 메모리 요청량은 256Mi, 상한은 512Mi다.
    그룹에 활성 멤버가 없어도 커밋이 남아 있으면 lag를 계산한다. Kafka 리소스의 현재 generation과 `observedGeneration`이 같고 `Ready=True`인지
    확인한 뒤 두 브로커의 9404에서 대표 JMX 지표가 실제 노출되는지 확인한다.
@@ -62,21 +62,21 @@ kubectl config use-context kind-strimzi-ch07-metrics-monitoring
    offset 1, log end offset 3, lag 2가 되어야 성공한다. 입력 뒤 부분 실패했다면 중복
    실행하지 말고 전용 환경을 새로 시작한다.
 4. `verify-metrics.sh`는 예상한 정상 수집 대상 8개, `delivery` lag 2, 복제본 부족 파티션 0,
-   Cluster Operator 조정 지표를 확인한다. Prometheus API 성공과 단일 유한 벡터 표본을
-   함께 검사하므로 시계열 부재를 숫자 0으로 바꾸지 않는다.
+   Cluster Operator 조정 지표를 확인한다. Prometheus API 요청이 성공했고 벡터에
+   유한한 숫자 표본이 하나만 있는지 확인하므로 시계열 부재를 숫자 0으로 바꾸지 않는다.
 5. `verify-states.sh`는 네 상태를 비교한다. 설정하지 않은 job은 시계열이 없고,
    의도한 실패 수집 대상은 `up=0`이며, 정상 JMX 지표의 0은 실제 표본이다. 이 실습의
-   local-path 비교 PVC는 Bound·Pod 매핑 상태지만 kubelet 볼륨 통계 시계열이 없다.
+   local-path 비교 PVC는 Bound 상태이고 Pod에 연결돼 있지만 kubelet 볼륨 통계 시계열이 없다.
 6. `verify-storage.sh`는 두 브로커의 Pod→PVC→PV→노드 local path를 연결한다. 각 PVC의
    capacity·used·available과 inode total·used·free 여섯 시계열을 브로커 컨테이너의
    `df` 표본과 대조한다. Kafka의 백그라운드 파일 변경과 kubelet·Prometheus 수집 시차가
    있으므로 PVC마다 180초를 기준으로 반복 조회하고, Prometheus 값이 그동안 관찰한 한 `df`
    스냅샷과 여섯 값 모두 정확히 일치해야 성공한다. 개별 API와 명령 시간은 별도다.
 7. `verify-grafana.sh`는 Grafana 상태와 대시보드 정의, Prometheus 데이터 소스를
-   구조적으로 확인한다. 같은 시각의 브로커 PVC capacity 질의가 Prometheus 직접
-   응답과 Grafana proxy에서 같은 두 시계열인지 비교한다. `verify-collection.sh`로
+   구조적으로 확인한다. 같은 시각의 브로커 PVC capacity를 Prometheus에 직접 질의한 결과와
+   Grafana proxy를 거쳐 질의한 결과에 같은 두 시계열이 나오는지 확인한다. `verify-collection.sh`로
    lag 2와 정상 대상 8개도 대조한다. `sova_last_successful_collection_timestamp_seconds`가
-   90초 이내이고 최근 2분간 `sova_collection_failures_total`의 증가량이 0이어야 한다.
+   가리키는 마지막 수집 성공 시각이 현재 시각에서 90초 이내이고 최근 2분간 `sova_collection_failures_total`의 증가량이 0이어야 한다.
 8. 전용 kubeconfig를 선택한 터미널에서 port-forward를 실행하고 브라우저에서
    `http://localhost:3000/d/commerce-kafka-observation`을 연다. 정상 수집 대상 8개,
    의도한 실패 수집 대상의 `up=0`, delivery lag 2, 브로커별 공간·inode 값과 local-path

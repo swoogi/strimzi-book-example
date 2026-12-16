@@ -1,9 +1,9 @@
 # 3장 실습: 노드 풀·복제·스토리지 설계 확인
 
-이 실습은 온라인 커머스의 주문 이벤트 클러스터를 컨트롤러 3개와 브로커 3개의
-두 역할별 노드 풀로 구성한다. 실제 노드 ID와 Pod, RF·ISR·쓰기 승인 조건,
+이 실습은 온라인 커머스의 주문 이벤트 클러스터를 컨트롤러 3개로 이루어진 노드 풀과
+브로커 3개로 이루어진 노드 풀로 구성한다. 실제 노드 ID와 Pod, RF·ISR·쓰기 승인 조건,
 Pod에서 PVC·PV·kind 노드 경로로 이어지는 저장 위치를 확인한다. 마지막에는 서로
-다른 `deleteClaim` 값이 PVC·PV·파일 수명에 미치는 결과를 비교한다.
+다른 `deleteClaim` 값이 PVC·PV·파일 수명에 미치는 영향을 비교한다.
 
 ## 사양
 
@@ -26,8 +26,8 @@ Strimzi 1.4.0의 KRaft 컨트롤러는 정적 쿼럼을 사용하므로 구성 �
 노드 풀을 증감하거나 새 컨트롤러 풀을 추가·삭제하는 작업은 지원되지 않는다. 처음
 설계할 때 컨트롤러 3개와 장애 도메인 배치를 정한다.
 
-운영 배치의 선언 위치는 `references/production-placement.yaml`에 완성된 세 CR로
-제공한다. 이 파일은 현재 단일 노드 실습에 적용하지 않는다. 실제 노드에
+`references/production-placement.yaml`에는 운영 환경의 배치 조건을 선언한 CR 세 개가
+들어 있다. 이 파일은 현재 단일 노드 실습에 적용하지 않는다. 실제 노드에
 `topology.kubernetes.io/zone` 레이블이 있고 세 개 이상의 장애 도메인과 해당 영역의
 스토리지가 준비된 환경에서 값을 맞춘다. `minDomains: 3` 없이
 `topologySpreadConstraints`의 `maxSkew: 1`만 두면 스케줄러가 볼 수 있는 도메인이
@@ -123,8 +123,8 @@ bash verify-rejected-write.sh
 
 검증 도구는 `acks=all` 전송의 원시 오류와 프로듀서 종료 상태를 표시한다. Kafka
 console producer가 오류를 낸 뒤에도 종료 상태가 0일 수 있으므로 그것만으로 성공을
-판정하지 않는다. `NotEnoughReplicas` 계열 오류, 실제 ISR 1, 최소 ISR 2, 전후 끝
-오프셋 불변을 모두 확인하면 기대한 거부를 관찰한 것으로 정상 종료한다. 다른 오류나
+판정하지 않는다. 검증 도구는 실제 ISR이 1이고 최소 ISR이 2일 때 `NotEnoughReplicas` 계열 오류가 발생하고
+전송 전후의 끝 오프셋이 같은지 확인한다. 이 조건을 모두 충족하면 정상 종료한다. 다른 오류나
 단순 시간 초과만 나오면 결과를 판정하지 않고 실패한다.
 
 ### Pod와 쓰기 복구
@@ -138,7 +138,7 @@ bash verify-messages.sh
 
 복구 명령은 Cluster Operator를 1개로 되돌린다. 브로커 Pod 3개가 Ready이고 ISR이
 3으로 돌아온 뒤 끝난다. 컨트롤러 Pod 3개도 함께 Ready인지 확인한다. 이어진 송수신에서 3건과 끝 오프셋 증가를 확인해야 복구 뒤
-쓰기가 가능하다고 판정한다. 이 실험은 단일 kind 노드의 Pod 부재를 다룬다. 물리
+쓰기가 가능하다고 판정한다. 이 실험에서는 단일 kind 노드에서 Pod가 사라진 상황을 다룬다. 물리
 호스트 고장, 브로커 축소, 파티션 재배치나 데이터 복구 절차를 검증하지 않는다.
 
 ### PVC·PV와 실제 경로 확인
@@ -160,8 +160,8 @@ volumeName, PV claimRef와 `hostPath`를 따라간다. 마지막 경로는 macOS
 모든 Kafka 노드가 자기 볼륨 0을 가진다. `kraftMetadata: shared`는 이 볼륨에 KRaft
 메타데이터 로그를 함께 둔다. 브로커 볼륨에는 토픽 로그도 저장된다.
 
-`standard`의 `volumeBindingMode: WaitForFirstConsumer`는 PVC를 사용하는 Pod의
-스케줄링 조건을 안 뒤 PV를 바인딩한다. 이 local-path PV에는 kind 노드 affinity가
+`standard`에는 `volumeBindingMode: WaitForFirstConsumer`가 설정돼 있어 PVC를 사용하는 Pod의
+스케줄링 조건에 맞춰 PV가 바인딩된다. 이 local-path PV에는 kind 노드 affinity가
 생기므로, 다른 Kubernetes 노드에 Pod만 옮겨 같은 파일을 읽을 수 있다고 가정하지 않는다.
 
 <!-- snippet:start ch03d-input-08 -->
@@ -176,7 +176,7 @@ bash inspect-resources.sh
 <!-- snippet:end ch03d-input-08 -->
 
 세 브로커의 `orders-0` 로그 디렉터리와 오류·지연을 확인한다. local-path 환경에서
-PVC의 5Gi는 요청이고 PV의 5Gi는 provisioner가 보고한 capacity다. local-path는
+PVC의 5Gi는 요청이고 PV의 5Gi는 provisioner가 보고한 capacity다. local-path
 프로비저너는 이 값을 PVC별 파일시스템 quota로 강제하지 않는다. `df`가 보여 주는 공유 kind 노드
 파일시스템 전체 크기를 각 PVC의 5Gi 제한으로 읽지 않는다. 자원 조회값도
 선언한 request·limit·JVM 힙이며 실제 사용량이 아니다.
@@ -210,8 +210,8 @@ bash inspect-retained-storage.sh
 
 컨트롤러의 `deleteClaim: true`는 PVC를 지운다. `standard` StorageClass의
 `reclaimPolicy: Delete`에 따라 PV와 kind 노드 경로도 사라져야 한다. 브로커의
-`deleteClaim: false`는 PVC·PV와 각 `orders-0` 파일을 남긴다. 파일이 남았다는
-관찰은 데이터 수명 책임을 보여 주며 Kafka 복구가 성공한다는 증거는 아니다.
+`deleteClaim: false`는 PVC·PV와 각 `orders-0` 파일을 남긴다. 파일이 남으면 누가
+데이터를 관리할지 정해야 한다. 파일이 남았다고 해서 Kafka 복구가 보장되지는 않는다.
 
 ## 실습 마치기
 
@@ -251,7 +251,7 @@ kubectl -n kafka logs \
 | `verify-messages.sh` | 시작 오프셋 뒤에 3건을 쓰고 같은 범위의 내용과 끝 오프셋을 대조 |
 | `inspect-replication.sh` | 노드 ID, RF·ISR·최소 ISR과 KRaft 쿼럼을 읽기 전용 조회 |
 | `change-broker-state.sh` | 팔로어 Pod를 단계별로 중단하거나 Operator와 ISR을 복구 |
-| `verify-rejected-write.sh` | ISR 부족 쓰기의 오류·종료 상태·끝 오프셋 불변을 대조 |
+| `verify-rejected-write.sh` | ISR 부족으로 쓰기가 거부될 때 오류와 종료 상태를 보고 끝 오프셋이 그대로인지 확인 |
 | `inspect-storage.sh` | Pod→PVC→PV→kind 노드 경로와 실제 파일을 읽기 전용 조회 |
 | `inspect-capacity.sh` | PVC 요청·상태 용량, `df`, `du`를 읽기 전용 비교 |
 | `inspect-resources.sh` | 노드 풀 선언과 Kafka 컨테이너 자원 설정을 읽기 전용 비교 |
